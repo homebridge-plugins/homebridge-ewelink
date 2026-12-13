@@ -2,6 +2,12 @@
 
 All notable changes to `@homebridge-plugins/homebridge-ewelink` will be documented in this file.
 
+## v12.20.4 (Pending Release)
+
+### Changed
+
+- chore(deps): dependency updates
+
 ## v12.20.3 (2026-11-23)
 
 ### Changed
