@@ -8,14 +8,18 @@ import Door from '../lib/device/simulation/door.js'
 import Window from '../lib/device/simulation/window.js'
 
 const characteristic = {
-  CurrentPosition: 'current', TargetPosition: 'target', PositionState: 'state',
+  CurrentPosition: 'current',
+  TargetPosition: 'target',
+  PositionState: 'state',
 }
 
 function makeCovering(Type, position = 0, sendUpdate = () => {}, operationTime = 1500) {
   const writes = []
   const errors = []
   const service = {
-    getCharacteristic: () => ({ onSet: () => {} }),
+    getCharacteristic: () => ({
+      onSet: () => {},
+    }),
     updateCharacteristic: () => {},
   }
   const context = {
@@ -26,9 +30,13 @@ function makeCovering(Type, position = 0, sendUpdate = () => {}, operationTime =
     cachePositionState: 2,
   }
   const covering = new Type({
-    api: { hap: { Characteristic: characteristic, Service: {}, HapStatusError: Error } },
+    api: {
+      hap: { Characteristic: characteristic, Service: {}, HapStatusError: Error },
+    },
     config: { disableDeviceLogging: true, disableNoResponse: true },
-    deviceConf: { covering: { operationTime, operationTimeDown: 1200 } },
+    deviceConf: {
+      covering: { operationTime, operationTimeDown: 1200 },
+    },
     lang: {},
     log: () => {},
     sendDeviceUpdate(_accessory, params) {
@@ -43,14 +51,24 @@ function makeCovering(Type, position = 0, sendUpdate = () => {}, operationTime =
   return { context, covering, errors, writes }
 }
 
-const bothOff = [[0, 'off'], [1, 'off']]
+const bothOff = [
+  [0, 'off'],
+  [1, 'off'],
+]
 
 afterEach(() => vi.useRealTimers())
 
-for (const [name, Type] of [['blind', Blind], ['door', Door], ['window', Window]]) {
-  describe('timed ' + name + ' position', () => {
+for (const [name, Type] of [
+  ['blind', Blind],
+  ['door', Door],
+  ['window', Window],
+]) {
+  describe(`timed ${name} position`, () => {
     it('continues opening when the new target exceeds the elapsed estimate', async () => {
-      vi.useFakeTimers({ now: 100000, toFake: ['Date', 'setTimeout'] })
+      vi.useFakeTimers({
+        now: 100000,
+        toFake: ['Date', 'setTimeout'],
+      })
       const { context, covering, errors, writes } = makeCovering(Type)
 
       void covering.internalPositionUpdate(100)
@@ -60,12 +78,23 @@ for (const [name, Type] of [['blind', Blind], ['door', Door], ['window', Window]
       await setImmediate()
 
       assert.equal(context.cacheCurrentPosition, 0) // 0.67%, rounded down
-      assert.deepEqual(writes, [[[0, 'on']], bothOff, [[0, 'on']]])
+      assert.deepEqual(writes, [
+        [
+          [0, 'on'],
+        ],
+        bothOff,
+        [
+          [0, 'on'],
+        ],
+      ])
       assert.deepEqual(errors, [])
     })
 
     it('uses the closing travel time when estimating an interrupted close', async () => {
-      vi.useFakeTimers({ now: 100000, toFake: ['Date', 'setTimeout'] })
+      vi.useFakeTimers({
+        now: 100000,
+        toFake: ['Date', 'setTimeout'],
+      })
       const { context, covering, errors, writes } = makeCovering(Type, 100)
 
       void covering.internalPositionUpdate(0)
@@ -75,12 +104,23 @@ for (const [name, Type] of [['blind', Blind], ['door', Door], ['window', Window]
       await setImmediate()
 
       assert.equal(context.cacheCurrentPosition, 99)
-      assert.deepEqual(writes, [[[1, 'on']], bothOff, [[1, 'on']]])
+      assert.deepEqual(writes, [
+        [
+          [1, 'on'],
+        ],
+        bothOff,
+        [
+          [1, 'on'],
+        ],
+      ])
       assert.deepEqual(errors, [])
     })
 
     it('settles an exact target without floating-point undercount', async () => {
-      vi.useFakeTimers({ now: 100000, toFake: ['Date', 'setTimeout'] })
+      vi.useFakeTimers({
+        now: 100000,
+        toFake: ['Date', 'setTimeout'],
+      })
       const { context, covering, errors, writes } = makeCovering(Type, 0, undefined, 28)
 
       void covering.internalPositionUpdate(100)
@@ -89,14 +129,22 @@ for (const [name, Type] of [['blind', Blind], ['door', Door], ['window', Window]
       void covering.internalPositionUpdate(25)
       await setImmediate()
 
-      assert.deepEqual(writes, [[[0, 'on']], bothOff])
+      assert.deepEqual(writes, [
+        [
+          [0, 'on'],
+        ],
+        bothOff,
+      ])
       assert.equal(context.cacheCurrentPosition, 25)
       assert.equal(context.cacheTargetPosition, 25)
       assert.deepEqual(errors, [])
     })
 
     it('does not start a relay when the interrupted estimate equals the new target', async () => {
-      vi.useFakeTimers({ now: 100000, toFake: ['Date', 'setTimeout'] })
+      vi.useFakeTimers({
+        now: 100000,
+        toFake: ['Date', 'setTimeout'],
+      })
       const { context, covering, errors, writes } = makeCovering(Type)
 
       void covering.internalPositionUpdate(100)
@@ -105,7 +153,12 @@ for (const [name, Type] of [['blind', Blind], ['door', Door], ['window', Window]
       void covering.internalPositionUpdate(10)
       await setImmediate()
 
-      assert.deepEqual(writes, [[[0, 'on']], bothOff])
+      assert.deepEqual(writes, [
+        [
+          [0, 'on'],
+        ],
+        bothOff,
+      ])
       assert.equal(context.cacheCurrentPosition, 10)
       assert.equal(context.cacheTargetPosition, 10)
       assert.equal(context.cachePositionState, 2)

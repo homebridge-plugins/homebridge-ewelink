@@ -7,10 +7,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 ### Changed
 
 - chore(deps): dependency updates
-- fix: correct elapsed position for timed blinds
-- fix: correct elapsed position for timed doors
-- fix: correct elapsed position for timed windows
-- test: cover interrupted timed covering position estimates
+- fix: correct elapsed position in timed covering simulations (#829)
 
 ## v12.20.3 (2026-11-23)
 
