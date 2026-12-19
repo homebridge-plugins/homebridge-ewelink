@@ -7,6 +7,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 ### Changed
 
 - fix: correct elapsed position in timed covering simulations (#829)
+- fix: correct the radio blind, door and window position, and stop them once on target (#827)
 
 ## v12.20.3 (2026-11-23)
 
