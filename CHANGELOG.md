@@ -7,6 +7,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 ### Changed
 
 - chore(deps): dependency updates
+- fix: correct elapsed position in timed covering simulations (#829)
 
 ## v12.20.3 (2026-11-23)
 
