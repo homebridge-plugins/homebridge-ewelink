@@ -9,7 +9,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - chore(deps): dependency updates
 - fix: correct elapsed position in timed covering simulations (#829)
 - fix: correct the radio blind, door and window position, and stop them once on target (#827)
-- fix: serialize relay commands in timed covering simulations
+- fix: serialize relay commands in timed covering simulations (#830) (@tomlesbrc)
 
 ## v12.20.3 (2026-11-23)
 
