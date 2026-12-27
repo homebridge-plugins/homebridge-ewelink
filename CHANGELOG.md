@@ -6,11 +6,12 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 
 ### Changed
 
-- fix: correct elapsed position in timed covering simulations (#829)
+- fix: correct elapsed position in timed covering simulations (#829) (@tomlesbrc)
 - fix: correct the radio blind, door and window position, and stop them once on target (#827)
 - fix: serialize relay commands in timed covering simulations (#830) (@tomlesbrc)
 - fix: control a dualr3 and other power models shown as one garage door, lock, tap and more
 - fix(light): switch the mini-dim on and off, and send and read its brightness over lan (#831) (@woeperbe)
+- chore(deps): dependency updates
 
 ## v12.20.3 (2026-11-23)
 
