@@ -14,6 +14,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: read which devices are online again after the web socket reconnects
 - fix: show volts and amps to two decimal places in eve, as with watts
 - fix: report a new ip address of a device once, and leave an address set by the user alone
+- fix: do not close a simulated valve early, and count its remaining time down
 
 ## v12.20.4 (2026-12-27)
 
