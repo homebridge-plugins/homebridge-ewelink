@@ -16,6 +16,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: report a new ip address of a device once, and leave an address set by the user alone
 - fix: do not close a simulated valve early, and count its remaining time down
 - fix: keep a lock unlocked in homekit while its door is open, when the door sensor is hidden
+- fix: let a garage door be closed again after a command to it has failed
 
 ## v12.20.4 (2026-12-27)
 
