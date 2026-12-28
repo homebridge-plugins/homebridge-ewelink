@@ -165,6 +165,40 @@ describe.each(CALLS)('%s()', (method, reply) => {
   })
 })
 
+describe('a server error inside an ordinary reply', () => {
+  it.each(CALLS)('is waited out by %s()', async (method, reply) => {
+    const { client, sent } = makeClient(null, reply)
+    const { adapter } = client.axiosClient.defaults
+    let failed = false
+    const failOnce = async (config) => {
+      const res = await adapter(config)
+      if (failed) {
+        return res
+      }
+      failed = true
+      return {
+        ...res,
+        data: { error: 500, msg: 'internal error' },
+      }
+    }
+    axios.defaults.adapter = failOnce
+    client.axiosClient.defaults.adapter = failOnce
+    const result = client[method]()
+    result.catch(() => {})
+
+    await vi.advanceTimersByTimeAsync(30000)
+    await result
+    expect(sent()).toBe(2)
+  })
+
+  it.each(CALLS.slice(1))('is not confused with a refusal by %s()', async (method) => {
+    const { client, sent } = makeClient(null, { error: 403, msg: 'no permission' })
+
+    await expect(client[method]()).rejects.toThrow('no permission')
+    expect(sent()).toBe(1)
+  })
+})
+
 describe('getDevices() as a background refresh', () => {
   it('is not tried again and gives no warning when it fails', async () => {
     const { client, log, sent } = makeClient(networkFault('ECONNRESET'), CALLS[2][1])
