@@ -77,3 +77,36 @@ describe('the eve current consumption characteristic', () => {
     expect(other.props).toEqual({ format: 'float', minStep: 0.01 })
   })
 })
+
+describe('the eve voltage and electric current characteristics', () => {
+  it('keep two decimal places, so 0.26A is not shown as 0.3A', () => {
+    expect(new eveChars.ElectricCurrent().props).toMatchObject({ format: 'float', minStep: 0.01, unit: 'A' })
+    expect(new eveChars.Voltage().props).toMatchObject({ format: 'float', minStep: 0.01, unit: 'V' })
+  })
+
+  it('are given two decimal places on an accessory restored from the cache', () => {
+    const voltage = new FakeCharacteristic('Voltage', eveChars.uuids.voltage, {
+      format: 'float',
+      unit: 'V',
+      minStep: 1,
+    })
+    const current = new FakeCharacteristic('Electric Current', eveChars.uuids.electricCurrent, {
+      format: 'float',
+      unit: 'A',
+      minStep: 0.1,
+    })
+    const platform = new Platform()
+    platform.api = { hap }
+    platform.configureAccessory({
+      context: {},
+      services: [
+        {
+          characteristics: [voltage, current],
+        },
+      ],
+    })
+
+    expect(voltage.props).toEqual({ format: 'float', unit: 'V', minStep: 0.01 })
+    expect(current.props).toEqual({ format: 'float', unit: 'A', minStep: 0.01 })
+  })
+})
