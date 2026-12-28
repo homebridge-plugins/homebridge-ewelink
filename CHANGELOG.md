@@ -21,6 +21,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: keep trying to close a simulated valve when the command to close it fails
 - fix: still close a simulated valve after its run time when homebridge has restarted
 - fix: keep trying to close a zigbee valve when that fails, or its time ran out during a restart
+- fix: turn a th heater or thermostat off while its probe gives no temperature
 
 ## v12.20.4 (2026-12-27)
 
