@@ -26,6 +26,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: do not turn the plugin off when the local network is not ready at startup
 - fix: stop a crash when a device sends an update and its accessory could not be set up
 - fix: keep the accessories when the login is missing or no device list is received
+- fix: leave the secret part of an rf sensor's web address out of the log
 
 ## v12.20.4 (2026-12-27)
 
