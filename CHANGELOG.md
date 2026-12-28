@@ -23,6 +23,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: keep trying to close a zigbee valve when that fails, or its time ran out during a restart
 - fix: turn a th heater or thermostat off while its probe gives no temperature
 - fix: keep trying to start when ewelink answers with a server error in its reply
+- fix: do not turn the plugin off when the local network is not ready at startup
 
 ## v12.20.4 (2026-12-27)
 
