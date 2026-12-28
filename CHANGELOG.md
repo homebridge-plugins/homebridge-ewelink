@@ -29,6 +29,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: leave the secret part of an rf sensor's web address out of the log
 - fix: turn a th cooler, humidifier or dehumidifier off while its probe gives no reading
 - fix: let each of four garage doors finish moving when another door is used
+- fix: show a garage door that was moving when homebridge stopped as open or closed after a restart
 
 ## v12.20.4 (2026-12-27)
 
