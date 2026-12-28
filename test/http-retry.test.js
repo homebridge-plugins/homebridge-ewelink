@@ -1,0 +1,195 @@
+import axios from 'axios'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import HttpClient from '../lib/connection/http.js'
+import WSClient from '../lib/connection/ws.js'
+import platformLang from '../lib/utils/lang-en.js'
+
+/**
+ * A request that fails at startup is final: the plugin shuts itself down. So a
+ * fault that passes on its own - the router restarting, eWeLink's server having
+ * a bad minute - has to be waited out, while wrong credentials still stop at once.
+ */
+
+const defaultAdapter = axios.defaults.adapter
+
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  axios.defaults.adapter = defaultAdapter
+})
+
+function makeLog() {
+  return Object.assign(() => {}, {
+    debug: () => {},
+    debugWarn: () => {},
+    warn: vi.fn(),
+  })
+}
+
+function networkFault(code) {
+  return Object.assign(new Error(`failed ${code}`), { code })
+}
+
+function serverFault(status) {
+  return Object.assign(new Error(`Request failed with status code ${status}`), {
+    code: status >= 500
+      ? 'ERR_BAD_RESPONSE'
+      : 'ERR_BAD_REQUEST',
+    response: { status },
+  })
+}
+
+/** A client whose requests fail once with the given error, if any, then succeed. */
+function makeClient(err, data) {
+  const log = makeLog()
+  const client = new HttpClient({
+    config: {
+      countryCode: '+44',
+      httpHost: 'eu-apia.coolkit.cc',
+      ignoredHomes: '',
+      mode: 'auto',
+      password: 'password',
+      username: 'user@example.com',
+    },
+    deviceConf: {},
+    ignoredDevices: [],
+    lang: platformLang,
+    log,
+    obstructSwitches: {},
+  })
+  client.homeList = ['home1']
+  let requests = 0
+  const adapter = async (config) => {
+    requests += 1
+    if (err && requests === 1) {
+      throw err
+    }
+    return {
+      config,
+      data,
+      headers: {},
+      status: 200,
+      statusText: 'OK',
+    }
+  }
+  axios.defaults.adapter = adapter
+  client.axiosClient.defaults.adapter = adapter
+  return {
+    client,
+    log,
+    sent: () => requests,
+  }
+}
+
+const CALLS = [
+  [
+    'login',
+    {
+      error: 0,
+      data: {
+        at: 'token',
+        user: { apikey: 'key' },
+      },
+    },
+  ],
+  [
+    'getHomes',
+    {
+      error: 0,
+      data: { familyList: [] },
+    },
+  ],
+  [
+    'getDevices',
+    {
+      error: 0,
+      data: { thingList: [] },
+    },
+  ],
+]
+
+const FAULTS = [
+  [
+    'ECONNABORTED',
+    networkFault('ECONNABORTED'),
+  ],
+  [
+    'ETIMEDOUT',
+    networkFault('ETIMEDOUT'),
+  ],
+  [
+    'ECONNRESET',
+    networkFault('ECONNRESET'),
+  ],
+  [
+    'ECONNREFUSED',
+    networkFault('ECONNREFUSED'),
+  ],
+  [
+    'ENETUNREACH',
+    networkFault('ENETUNREACH'),
+  ],
+  [
+    'EHOSTUNREACH',
+    networkFault('EHOSTUNREACH'),
+  ],
+  [
+    'HTTP 503',
+    serverFault(503),
+  ],
+]
+
+describe.each(CALLS)('%s()', (method, reply) => {
+  it.each(FAULTS)('tries again after 30 seconds on %s', async (reason, err) => {
+    const { client, log, sent } = makeClient(err, reply)
+    const result = client[method]()
+
+    await vi.advanceTimersByTimeAsync(29000)
+    expect(sent()).toBe(1)
+    await vi.advanceTimersByTimeAsync(1000)
+
+    await result
+    expect(sent()).toBe(2)
+    expect(log.warn).toHaveBeenCalledWith(expect.any(String), platformLang.httpRetry, reason)
+  })
+
+  it('gives up at once when the request itself is refused', async () => {
+    const { client, sent } = makeClient(serverFault(403), reply)
+
+    await expect(client[method]()).rejects.toThrow('403')
+    expect(sent()).toBe(1)
+  })
+})
+
+describe('login() with wrong credentials', () => {
+  it('stops without waiting to try again', async () => {
+    const reply = { error: 10003, msg: 'user does not exists', data: {} }
+    const { client, sent } = makeClient(null, reply)
+
+    await expect(client.login()).rejects.toThrow('10003')
+    expect(sent()).toBe(1)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('the web socket host lookup', () => {
+  it.each(FAULTS.slice(2))('uses the fallback host straight away on %s', async (reason, err) => {
+    axios.defaults.adapter = async () => {
+      throw err
+    }
+    const client = new WSClient(
+      {
+        config: {},
+        lang: platformLang,
+        log: makeLog(),
+      },
+      { httpHost: 'eu-apia.coolkit.cc' },
+    )
+
+    await expect(client.getHost()).resolves.toBe('eu-pconnect3.coolkit.cc')
+  })
+})
