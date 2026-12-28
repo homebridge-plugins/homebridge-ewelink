@@ -24,6 +24,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: turn a th heater or thermostat off while its probe gives no temperature
 - fix: keep trying to start when ewelink answers with a server error in its reply
 - fix: do not turn the plugin off when the local network is not ready at startup
+- fix: stop a crash when a device sends an update and its accessory could not be set up
 
 ## v12.20.4 (2026-12-27)
 
