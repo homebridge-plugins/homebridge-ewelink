@@ -5,13 +5,28 @@ import platformLang from '../lib/utils/lang-en.js'
 import { buildHandler } from './build-handlers.js'
 
 /**
- * A TH switch shown as a heater or thermostat is turned off by the plugin when
- * it is warm enough. When the probe stopped giving a temperature nothing did
- * that any more, so the heater stayed on.
+ * A TH switch shown as a heater, cooler, thermostat, humidifier or dehumidifier
+ * is turned off by the plugin once the wanted value is reached. When the probe
+ * stopped giving a value nothing did that any more, so the device stayed on.
  */
 
 const OFF = { deviceType: 'normal', mainSwitch: 'off', switch: 'off' }
 const ON = { deviceType: 'normal', mainSwitch: 'on', switch: 'on' }
+
+// What the probe reports: the param, a usual reading, readings that are no use,
+// and the warning about those
+const TEMPERATURE = {
+  param: 'currentTemperature',
+  usual: '20',
+  useless: ['unavailable', '-273', 'nan'],
+  warning: platformLang.probeLost,
+}
+const HUMIDITY = {
+  param: 'currentHumidity',
+  usual: '50',
+  useless: ['unavailable', '0', 'nan'],
+  warning: platformLang.probeLostHumi,
+}
 
 let cleanups = []
 
@@ -55,10 +70,45 @@ const SIMULATIONS = [
     },
     { showHeatCool: true },
   ],
+  [
+    'deviceThCooler',
+    'HeaterCooler',
+    {
+      state: 'Active',
+      target: 'CoolingThresholdTemperature',
+      on: 1,
+      wanted: 15,
+    },
+    {},
+  ],
+  [
+    'deviceThHumidifier',
+    'HumidifierDehumidifier',
+    {
+      state: 'Active',
+      target: 'RelativeHumidityHumidifierThreshold',
+      on: 1,
+      wanted: 60,
+    },
+    {},
+    HUMIDITY,
+  ],
+  [
+    'deviceThDehumidifier',
+    'HumidifierDehumidifier',
+    {
+      state: 'Active',
+      target: 'RelativeHumidityDehumidifierThreshold',
+      on: 1,
+      wanted: 40,
+    },
+    {},
+    HUMIDITY,
+  ],
 ]
 
-/** A device that is on, with the room at 20 degrees. */
-async function build(name, serviceName, { state, target, on, wanted }, deviceConf) {
+/** A device that is on, with the room at 20 degrees and 50 percent. */
+async function build(name, serviceName, { state, target, on, wanted }, deviceConf, probe = TEMPERATURE) {
   const connection = { fail: false, sent: [] }
   const { device, platform, accessory, error, cleanup } = buildHandler(
     `sim.${name}`,
@@ -81,12 +131,12 @@ async function build(name, serviceName, { state, target, on, wanted }, deviceCon
     await service.getCharacteristic(characteristic).setHandler(value)
     service.updateCharacteristic(characteristic, value)
   }
-  const report = async (currentTemperature) => {
-    await device.externalUpdate({ currentTemperature, updateSource: 'WS' })
+  const report = async (reading) => {
+    await device.externalUpdate({ [probe.param]: reading, updateSource: 'WS' })
     // The command that may follow is not waited for by the handler
     await new Promise(resolve => setImmediate(resolve))
   }
-  await report('20')
+  await report(probe.usual)
   await set(target, wanted)
   await set(state, on)
   expect(connection.sent).toEqual([ON])
@@ -98,12 +148,14 @@ async function build(name, serviceName, { state, target, on, wanted }, deviceCon
     setTarget: value => set(target, value),
     wanted,
     warnings: () => platform.log.entries
-      .filter(({ level, args }) => level === 'warn' && args.includes(platformLang.probeLost)),
+      .filter(({ level, args }) => level === 'warn' && args.includes(probe.warning)),
   }
 }
 
-describe.each(SIMULATIONS)('%s without a temperature', (...simulation) => {
-  it.each(['unavailable', '-273', 'nan'])('turns off when the probe reports %s', async (reading) => {
+describe.each(SIMULATIONS)('%s without a reading', (...simulation) => {
+  const { usual, useless } = simulation[4] ?? TEMPERATURE
+
+  it.each(useless)('turns off when the probe reports %s', async (reading) => {
     const { connection, report, warnings } = await build(...simulation)
     await report(reading)
     await report(reading)
@@ -133,10 +185,10 @@ describe.each(SIMULATIONS)('%s without a temperature', (...simulation) => {
     expect(connection.sent).toEqual([OFF])
   })
 
-  it('goes on again when the same temperature as before comes back', async () => {
+  it('goes on again when the same reading as before comes back', async () => {
     const { connection, report } = await build(...simulation)
     await report('unavailable')
-    await report('20')
+    await report(usual)
 
     expect(connection.sent).toEqual([OFF, ON])
   })
