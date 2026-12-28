@@ -165,6 +165,26 @@ describe.each(CALLS)('%s()', (method, reply) => {
   })
 })
 
+describe('getDevices() as a background refresh', () => {
+  it('is not tried again and gives no warning when it fails', async () => {
+    const { client, log, sent } = makeClient(networkFault('ECONNRESET'), CALLS[2][1])
+
+    await expect(client.getDevices(true)).rejects.toThrow('ECONNRESET')
+    expect(sent()).toBe(1)
+    expect(vi.getTimerCount()).toBe(0)
+    expect(log.warn).not.toHaveBeenCalled()
+  })
+
+  it('does not log in again, as that would drop the web socket', async () => {
+    const { client } = makeClient(null, { error: 401, msg: 'token is expired' })
+    client.aToken = 'old-token'
+    client.login = vi.fn()
+
+    await expect(client.getDevices(true)).rejects.toThrow('401')
+    expect(client.login).not.toHaveBeenCalled()
+  })
+})
+
 describe('login() when Homebridge shuts down during the wait', () => {
   it('does not send another request', async () => {
     const { client, sent } = makeClient(networkFault('ECONNRESET'), CALLS[0][1])

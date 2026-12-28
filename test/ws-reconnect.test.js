@@ -300,6 +300,28 @@ describe('a web socket that goes quiet', () => {
   })
 })
 
+describe('a login after the first one', () => {
+  it('is reported, so the online status of devices can be read again', async () => {
+    const onRelogin = vi.fn()
+    client.receiveRelogin(onRelogin)
+    await client.login()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(client.wsIsConnected).toBe(true)
+    expect(onRelogin).not.toHaveBeenCalled()
+
+    answerLogin = refused
+    connections[0].listeners.onClose({ code: 1006 })
+    await vi.advanceTimersByTimeAsync(5 * SECOND)
+    expect(connections).toHaveLength(2)
+    expect(onRelogin).not.toHaveBeenCalled()
+
+    answerLogin = accepted
+    await vi.advanceTimersByTimeAsync(10 * SECOND)
+    expect(connections).toHaveLength(3)
+    expect(onRelogin).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('stopping the web socket client', () => {
   it('cancels a reconnect that is waiting', async () => {
     answerLogin = refused

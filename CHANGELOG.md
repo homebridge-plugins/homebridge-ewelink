@@ -11,6 +11,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: keep trying to connect after a short network fault or an ewelink server error
 - fix: get a new token when the web socket login is refused, and space out the retries
 - fix: reopen the web socket when it stops answering pings
+- fix: read which devices are online again after the web socket reconnects
 
 ## v12.20.4 (2026-12-27)
 
