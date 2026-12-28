@@ -7,6 +7,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 ### Changed
 
 - docs: use the new certified by homebridge badge in the readme
+- fix: only add the button service for mini r3/r4 models (#811) (@dnicolson)
 
 ## v12.20.4 (2026-12-27)
 
