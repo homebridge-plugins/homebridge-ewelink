@@ -20,6 +20,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: let homekit close a door that was open when homebridge restarted, with two garage doors
 - fix: keep trying to close a simulated valve when the command to close it fails
 - fix: still close a simulated valve after its run time when homebridge has restarted
+- fix: keep trying to close a zigbee valve when that fails, or its time ran out during a restart
 
 ## v12.20.4 (2026-12-27)
 
