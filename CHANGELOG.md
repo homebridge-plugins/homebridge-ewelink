@@ -25,6 +25,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: keep trying to start when ewelink answers with a server error in its reply
 - fix: do not turn the plugin off when the local network is not ready at startup
 - fix: stop a crash when a device sends an update and its accessory could not be set up
+- fix: keep the accessories when the login is missing or no device list is received
 
 ## v12.20.4 (2026-12-27)
 
