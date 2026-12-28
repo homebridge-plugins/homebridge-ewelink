@@ -15,6 +15,7 @@ import platformLang from '../lib/utils/lang-en.js'
 // The connections made so far, and what the cloud answers to a login on them
 const connections = []
 let answerLogin
+let answersPings
 
 vi.mock('websocket-as-promised', () => ({
   default: class {
@@ -53,6 +54,9 @@ vi.mock('websocket-as-promised', () => ({
 
     send(message) {
       this.sent.push(message)
+      if (message === 'ping' && answersPings) {
+        this.listeners.onUnpackedMessage('pong')
+      }
     }
 
     removeAllListeners() {
@@ -88,6 +92,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   connections.length = 0
   answerLogin = accepted
+  answersPings = true
   warnings = []
   let logins = 0
   httpClient = {
@@ -249,6 +254,49 @@ describe('a dropped web socket', () => {
 
     await client.login()
     expect(connections).toHaveLength(1)
+  })
+})
+
+describe('a web socket that goes quiet', () => {
+  // The cloud asks for a ping every 90 seconds, and the plugin adds 7 to that
+  const PING = 97 * SECOND
+
+  it('is reopened, like a closed one, after two pings go unanswered', async () => {
+    answersPings = false
+    await client.login()
+    await vi.advanceTimersByTimeAsync(2 * PING)
+    expect(connections[0].sent.filter(message => message === 'ping')).toHaveLength(2)
+    expect(connections[0].closed).toBe(0)
+
+    await vi.advanceTimersByTimeAsync(PING)
+    expect(connections[0].closed).toBe(1)
+    expect(client.wsIsConnected).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(5 * SECOND)
+    expect(connections).toHaveLength(2)
+    expect(client.wsIsConnected).toBe(true)
+  })
+
+  it.each([
+    ['a pong', 'pong'],
+    [
+      'a device update',
+      {
+        action: 'update',
+        deviceid: 'abc',
+        params: { switch: 'on' },
+      },
+    ],
+  ])('is left open while it still sends %s', async (name, message) => {
+    answersPings = false
+    await client.login()
+    for (let i = 0; i < 10; i += 1) {
+      await vi.advanceTimersByTimeAsync(2 * PING)
+      connections[0].listeners.onUnpackedMessage(message)
+    }
+
+    expect(connections).toHaveLength(1)
+    expect(connections[0].closed).toBe(0)
   })
 })
 
