@@ -40,9 +40,6 @@ function restore(eweUIID) {
     firmware: undefined,
   })
   accessory.UUID = platform.api.hap.uuid.generate(`${deviceid}SWX`)
-  accessory.services.forEach((service) => {
-    service.characteristics.filter = () => []
-  })
   ;[
     'log',
     'logWarn',

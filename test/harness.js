@@ -31,7 +31,13 @@ function nameProxy() {
 class FakeCharacteristic {
   constructor(name) {
     this.name = name
-    this.props = {}
+    this.UUID = name
+
+    // Every characteristic can be written here. The permissions are inherited, so
+    // that `props` itself only holds what a handler has set.
+    this.props = Object.create({
+      perms: ['pr', 'pw', 'ev'],
+    })
     this.value = defaultValueFor(name)
   }
 
@@ -42,6 +48,11 @@ class FakeCharacteristic {
 
   onSet(fn) {
     this.setHandler = fn
+    return this
+  }
+
+  removeOnSet() {
+    this.setHandler = undefined
     return this
   }
 
@@ -75,12 +86,21 @@ function defaultValueFor(name) {
   return 0
 }
 
+/** Found by name, but homebridge has an array here, so it can be filtered too. */
+class FakeCharacteristics extends Map {
+  filter(fn) {
+    return [
+      ...this.values(),
+    ].filter(fn)
+  }
+}
+
 class FakeService {
   constructor(type, name, subtype) {
     this.type = type
     this.displayName = name
     this.subtype = subtype
-    this.characteristics = new Map()
+    this.characteristics = new FakeCharacteristics()
     this.isPrimary = false
     this.linked = []
   }
@@ -202,6 +222,7 @@ export function makePlatform(overrides = {}) {
         Service: nameProxy(),
         Characteristic: nameProxy(),
         Categories: nameProxy(),
+        Perms: { PAIRED_WRITE: 'pw' },
         uuid: {
           generate: input => `uuid-${input}`,
         },

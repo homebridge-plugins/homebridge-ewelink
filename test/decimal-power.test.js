@@ -12,7 +12,9 @@ class FakeCharacteristic {
   constructor(displayName, UUID, props = {}) {
     this.displayName = displayName
     this.UUID = UUID
-    this.props = { ...props }
+
+    // Every real characteristic has permissions, but these tests are not about them
+    this.props = Object.assign(Object.create({ perms: [] }), props)
   }
 
   setProps(props) {
@@ -34,6 +36,7 @@ const hap = {
     UINT32: 'uint32',
   },
   Perms: { PAIRED_READ: 'pr', PAIRED_WRITE: 'pw', NOTIFY: 'ev' },
+  Service: {},
   Units: { SECONDS: 'seconds' },
 }
 
@@ -60,6 +63,7 @@ describe('the eve current consumption characteristic', () => {
     })
     const accessory = {
       context: {},
+      getService: () => undefined,
       services: [
         {
           characteristics: [cached, other],
@@ -99,6 +103,7 @@ describe('the eve voltage and electric current characteristics', () => {
     platform.api = { hap }
     platform.configureAccessory({
       context: {},
+      getService: () => undefined,
       services: [
         {
           characteristics: [voltage, current],
