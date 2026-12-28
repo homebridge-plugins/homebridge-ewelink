@@ -31,6 +31,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: let each of four garage doors finish moving when another door is used
 - fix: show a garage door that was moving when homebridge stopped as open or closed after a restart
 - fix: refuse commands for a restored accessory until its device is set up
+- fix: keep the accessories of a multi-channel device shown as outlets when homebridge restarts
 
 ## v12.20.4 (2026-12-27)
 
