@@ -165,6 +165,19 @@ describe.each(CALLS)('%s()', (method, reply) => {
   })
 })
 
+describe('login() when Homebridge shuts down during the wait', () => {
+  it('does not send another request', async () => {
+    const { client, sent } = makeClient(networkFault('ECONNRESET'), CALLS[0][1])
+    const result = expect(client.login()).rejects.toThrow('ECONNRESET')
+    await vi.advanceTimersByTimeAsync(1000)
+    client.stop()
+
+    await vi.advanceTimersByTimeAsync(60000)
+    await result
+    expect(sent()).toBe(1)
+  })
+})
+
 describe('login() with wrong credentials', () => {
   it('stops without waiting to try again', async () => {
     const reply = { error: 10003, msg: 'user does not exists', data: {} }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import HttpClient from '../lib/connection/http.js'
 import platformLang from '../lib/utils/lang-en.js'
@@ -76,5 +76,40 @@ describe('a group command sent with an expired token', () => {
 
     await expect(client.updateGroup('group1', { switch: 'on' })).rejects.toThrow()
     expect(sent).toHaveLength(2)
+  })
+})
+
+describe('a token that both clients have been refused', () => {
+  it('is replaced with one login, shared between them', async () => {
+    const { client } = makeClient([])
+    client.login = vi.fn(async () => ({ aToken: 'new-token' }))
+
+    await Promise.all([
+      client.renewToken('old-token'),
+      client.renewToken('old-token'),
+    ])
+    expect(client.login).toHaveBeenCalledTimes(1)
+    expect(client.aToken).toBe('new-token')
+  })
+
+  it('is not replaced again by a client that finds out late', async () => {
+    const { client } = makeClient([])
+    client.login = vi.fn(async () => ({ aToken: 'new-token' }))
+
+    await client.renewToken('old-token')
+    await client.renewToken('old-token')
+    expect(client.login).toHaveBeenCalledTimes(1)
+  })
+
+  it('can be replaced later after a login that failed', async () => {
+    const { client } = makeClient([])
+    client.login = vi.fn(async () => {
+      throw new Error('password error! [10001]')
+    })
+
+    await expect(client.renewToken('old-token')).rejects.toThrow('10001')
+    client.login = async () => ({ aToken: 'new-token' })
+    await client.renewToken('old-token')
+    expect(client.aToken).toBe('new-token')
   })
 })

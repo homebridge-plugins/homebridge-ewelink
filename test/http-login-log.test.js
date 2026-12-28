@@ -84,6 +84,31 @@ describe('the 10014 hint', () => {
   })
 })
 
+describe('a login that has worked before', () => {
+  it('does not decode the password when it is refused later', async () => {
+    const { client } = makeClient('someone@example.com')
+    const refusedAdapter = axios.defaults.adapter
+    axios.defaults.adapter = async config => ({
+      config,
+      data: {
+        data: {
+          at: 'token',
+          user: { apikey: 'key' },
+        },
+        error: 0,
+      },
+      headers: {},
+      status: 200,
+      statusText: 'OK',
+    })
+    await client.login()
+
+    axios.defaults.adapter = refusedAdapter
+    await expect(client.login()).rejects.toThrow('10014')
+    expect(client.password).toBe('password')
+  })
+})
+
 describe('maskUsername', () => {
   it('keeps the length, the start and the last two digits of a phone number', () => {
     expect(maskUsername('+886912345678')).toBe('+8869******78')
