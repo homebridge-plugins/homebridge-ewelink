@@ -32,6 +32,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: show a garage door that was moving when homebridge stopped as open or closed after a restart
 - fix: refuse commands for a restored accessory until its device is set up
 - fix: keep the accessories of a multi-channel device shown as outlets when homebridge restarts
+- fix(heater): turn a device shown as a heater or cooler off when its temperature sensor is lost
 
 ## v12.20.4 (2026-12-27)
 
