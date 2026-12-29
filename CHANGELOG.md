@@ -21,6 +21,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: do not show a simulated valve as in use after the command to open it has failed
 - fix: do not turn on a zigbee radiator valve that is off when its temperature is changed
 - fix: let the api accept an ewelink password that has a colon in it
+- chore(deps): dependency updates
 
 ## v12.20.7 (2026-12-29)
 
