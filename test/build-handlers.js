@@ -26,8 +26,8 @@ export const CONTEXT_FOR = {
   },
   deviceRfSensor: { subType: 'motion' },
   deviceGroup: { eweUIID: 5000 },
-  // Reads eweParams to decide between a button and a switch
-  deviceVirtual: { eweParams: {} },
+  // The platform decides between a button and a switch
+  deviceVirtual: { isButton: false },
   // Each takes its three channel numbers from the keys of `buttons`
   deviceRfBlind: {
     buttons: { 0: 'Open', 1: 'Stop', 2: 'Close' },

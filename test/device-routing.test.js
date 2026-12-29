@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import deviceTypes from '../lib/device/index.js'
 import Platform from '../lib/platform.js'
@@ -354,5 +354,88 @@ describe('an rf bridge curtain', () => {
     })
 
     expect(handlersOf(accessories)).toContain(deviceTypes.sim[handler])
+  })
+})
+
+describe('an ewelink virtual device (265)', () => {
+  // The set-up threw for each one, so none of them ever worked
+  const press = { key: 1, trigTime: '1767000000000' }
+
+  /** Counts what reaches HomeKit, as every write of a button event is a press there. */
+  function countPresses(accessory) {
+    const presses = []
+    const service = accessory.getService('StatelessProgrammableSwitch')
+    service.updateCharacteristic = (characteristic, value) => presses.push(value)
+    return presses
+  }
+
+  it('is set up as a switch that can be controlled', async () => {
+    const [accessory] = await route(265, {
+      switches: [
+        { switch: 'on', outlet: 0 },
+      ],
+    }, {}, { wsClient: {} })
+    expect(handlersOf([accessory])).toEqual([deviceTypes.deviceVirtual])
+    const on = accessory.getService('Switch').getCharacteristic('On')
+    expect(on.value).toBe(true)
+
+    await on.setHandler(false)
+    expect(accessory.control.platform.sent.at(-1).params).toEqual({
+      switches: [
+        { switch: 'off', outlet: 0 },
+      ],
+    })
+  })
+
+  it('keeps showing its state when a command fails', async () => {
+    vi.useFakeTimers()
+    try {
+      const [accessory] = await route(265)
+      const on = accessory.getService('Switch').getCharacteristic('On')
+
+      // Turned on in Home, and not heard back from the device
+      await on.setHandler(true)
+      on.value = true
+      accessory.control.platform.sendDeviceUpdate = async () => {
+        throw new Error('device unreachable')
+      }
+      await expect(on.setHandler(false)).rejects.toThrow()
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(on.value).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('is set up as a button when it has a key', async () => {
+    const [accessory] = await route(265, press, {}, { wsClient: {} })
+    expect(accessory.getService('Switch')).toBeUndefined()
+    const presses = countPresses(accessory)
+    const update = { updateSource: 'WS', online: true }
+
+    // The last press, from the state that the cloud has stored
+    await accessory.control.externalUpdate(press)
+    await accessory.control.externalUpdate({
+      ...press,
+      ...update,
+      storedState: true,
+    })
+    await accessory.control.externalUpdate({
+      ...press,
+      ...update,
+    })
+    expect(presses).toHaveLength(0)
+
+    await accessory.control.externalUpdate({ key: 1, trigTime: '1767000005000', ...update })
+    expect(presses).toHaveLength(1)
+  })
+
+  it('does not count its last press as a new one at startup', async () => {
+    const [accessory] = await route(265, press, {}, { wsClient: {} })
+    const event = accessory.getService('StatelessProgrammableSwitch')
+      .getCharacteristic('ProgrammableSwitchEvent')
+
+    // The value that the test harness starts from
+    expect(event.value).toBe(0)
   })
 })
