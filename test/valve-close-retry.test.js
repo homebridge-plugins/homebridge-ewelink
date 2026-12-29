@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import deviceTypes from '../lib/device/index.js'
 import { buildHandler } from './build-handlers.js'
-import { FakeService } from './harness.js'
 
 /**
  * A simulated valve is closed by the plugin when its run time is over. If that
- * command failed it was never sent again, so the water kept running.
+ * command failed it was never sent again, so the water kept running. A valve that
+ * failed to open was shown as running.
  */
 
 const SECOND = 1000
@@ -43,8 +43,10 @@ function build(name, valveName, eweUIID, deviceConf = {}) {
           return
         }
         connection.sent.push(params.switch ?? params.switches[0].switch)
-        if (connection.fail) {
-          throw new Error('device unreachable')
+        const { fail, mayHaveArrived } = connection
+        await connection.answer
+        if (fail) {
+          throw Object.assign(new Error('device unreachable'), { mayHaveArrived })
         }
       },
     },
@@ -54,15 +56,16 @@ function build(name, valveName, eweUIID, deviceConf = {}) {
   handlers.push(device)
   const valve = accessory.getService(valveName)
 
-  // In Homebridge, setting a characteristic also runs its set handler, and an
-  // error from that goes no further
+  // In Homebridge, setting a characteristic also runs its set handler. The value only
+  // changes when that is done, and an error from it goes no further
   valve.setCharacteristic = (characteristic, value) => {
-    FakeService.prototype.setCharacteristic.call(valve, characteristic, value)
-    valve.getCharacteristic(characteristic).setHandler?.(value).catch(() => {})
+    const target = valve.getCharacteristic(characteristic)
+    Promise.resolve(target.setHandler?.(value)).then(() => (target.value = value), () => {})
     return valve
   }
   return {
     connection,
+    device,
     set: async (value) => {
       valve.setCharacteristic('Active', value)
       await vi.advanceTimersByTimeAsync(0)
@@ -123,6 +126,98 @@ describe.each(SIMULATIONS)('%s', (...simulation) => {
 
     await vi.advanceTimersByTimeAsync(600 * SECOND)
     expect(connection.sent).toEqual(['on', 'off'])
+  })
+
+  it('is not shown as running when it failed to open', async () => {
+    const { connection, set, value } = build(...simulation)
+    connection.fail = true
+    await set(1)
+    expect(value('InUse')).toBe(0)
+
+    await vi.advanceTimersByTimeAsync(600 * SECOND)
+    expect(value('Active')).toBe(0)
+    expect(value('InUse')).toBe(0)
+    expect(value('RemainingDuration')).toBe(0)
+    expect(connection.sent).toEqual(['on'])
+  })
+
+  it('stays shown as running, with its time limit, when it is open and a second open command fails', async () => {
+    const { connection, set, value } = build(...simulation)
+    await set(1)
+    connection.fail = true
+    await set(1)
+    await vi.advanceTimersByTimeAsync(2 * SECOND)
+    expect(value('Active')).toBe(1)
+    expect(value('InUse')).toBe(1)
+
+    connection.fail = false
+    await vi.advanceTimersByTimeAsync(DURATION * SECOND)
+    expect(connection.sent).toEqual(['on', 'on', 'off'])
+    expect(value('InUse')).toBe(0)
+  })
+
+  it('is closed at the end of the run time when it may have opened', async () => {
+    const { connection, set, value } = build(...simulation)
+    connection.fail = true
+    connection.mayHaveArrived = true
+    await set(1)
+    connection.fail = false
+    expect(value('InUse')).toBe(1)
+
+    await vi.advanceTimersByTimeAsync(DURATION * SECOND)
+    expect(connection.sent).toEqual(['on', 'off'])
+    expect(value('InUse')).toBe(0)
+  })
+
+  it.skipIf(simulation[0] === 'deviceSwitchValve')('is not shown as running for ever when it may have opened and has no timer', async () => {
+    const { connection, set, value } = build(...simulation, { disableTimer: true })
+    connection.fail = true
+    connection.mayHaveArrived = true
+    await set(1)
+    await vi.advanceTimersByTimeAsync(2 * SECOND)
+
+    expect(value('Active')).toBe(0)
+    expect(value('InUse')).toBe(0)
+  })
+
+  it('keeps its time limit when the device says it is open, but the command got no answer', async () => {
+    const { connection, device, set, value } = build(...simulation)
+    let answer
+    connection.answer = new Promise((resolve) => {
+      answer = resolve
+    })
+    connection.fail = true
+    await set(1)
+    device.externalUpdate({
+      switch: 'on',
+      switches: [0, 1, 2, 3].map(outlet => ({ switch: 'on', outlet })),
+      updateSource: 'LAN',
+    })
+    answer()
+    connection.fail = false
+    await vi.advanceTimersByTimeAsync(2 * SECOND)
+    expect(value('Active')).toBe(1)
+    expect(value('InUse')).toBe(1)
+
+    await vi.advanceTimersByTimeAsync(DURATION * SECOND)
+    expect(connection.sent.at(-1)).toBe('off')
+    expect(value('InUse')).toBe(0)
+  })
+
+  it('is not shown as running when it is closed before the answer to the open command', async () => {
+    const { connection, set, value } = build(...simulation)
+    let answer
+    connection.answer = new Promise((resolve) => {
+      answer = resolve
+    })
+    await set(1)
+    await set(0)
+    answer()
+    await vi.advanceTimersByTimeAsync(2 * SECOND)
+
+    expect(connection.sent).toEqual(['on', 'off'])
+    expect(value('Active')).toBe(0)
+    expect(value('InUse')).toBe(0)
   })
 })
 
