@@ -157,6 +157,22 @@ describe('the online status after a web socket reconnect', () => {
     expect(accessory.control.externalUpdate).toHaveBeenCalledExactlyOnceWith({ lock: 1 })
   })
 
+  // The cloud still says "off" for a valve that was opened over the home network,
+  // and showing that would also end its run timer
+  it('leaves out the old state of a device that only works over the home network', async () => {
+    const { deviceid, accessory } = addDevice(false)
+    accessory.context.reachableLAN = true
+    listing({
+      deviceid,
+      online: false,
+      params: { switch: 'off' },
+    })
+
+    await platform.refreshOnlineStatus()
+
+    expect(accessory.control.externalUpdate).not.toHaveBeenCalled()
+  })
+
   it('does not take a relay that is on for a button that was pressed', async () => {
     const { deviceid, accessory } = addDevice(true)
     accessory.context.showAs = 'garage'
