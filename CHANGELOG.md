@@ -48,6 +48,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: do not show a garage door as open when its sensor cannot be heard
 - fix: let each zigbee contact sensor be used for a garage door or lock
 - fix: keep an open garage door shown as open after a power cut
+- fix: show a relay used as a heater, cooler or humidifier as on when it is turned on by hand
 
 ## v12.20.4 (2026-12-27)
 
