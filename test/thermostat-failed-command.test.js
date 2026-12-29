@@ -49,20 +49,25 @@ function build(name, eweUIID, deviceConf = {}) {
   cleanups.push(cleanup)
   const service = accessory.getService('Thermostat')
   const target = service.getCharacteristic('TargetHeatingCoolingState')
+  const temperature = service.getCharacteristic('TargetTemperature')
+
+  // Homebridge keeps a new value only when the handler reports no error
+  const write = async (characteristic, value) => {
+    try {
+      await characteristic.setHandler(value)
+      characteristic.value = value
+      return true
+    } catch (err) {
+      return false
+    }
+  }
   return {
     connection,
     device,
-    // Homebridge keeps a new value only when the handler reports no error
-    set: async (value) => {
-      try {
-        await target.setHandler(value)
-        target.value = value
-        return true
-      } catch (err) {
-        return false
-      }
-    },
+    set: value => write(target, value),
+    setTemperature: value => write(temperature, value),
     target: () => target.value,
+    temperature: () => temperature.value,
   }
 }
 
@@ -134,6 +139,177 @@ describe('a zigbee radiator valve', () => {
       { workMode: '0' },
     ])
     expect(target()).toBe(HEAT)
+  })
+})
+
+// Every command for a temperature has a mode too, so it turned on a valve that was off
+describe('the temperature of a zigbee radiator valve', () => {
+  const HEAT_TO_18 = { workMode: '0', manTargetTemp: 180 }
+
+  async function buildIn(workMode) {
+    const valve = build('zb.deviceThermostat', 7017)
+    await valve.device.externalUpdate({ workMode, curTargetTemp: 210 })
+    return valve
+  }
+
+  /** Lets the commands wait for their answer, until the returned function is called. */
+  function holdAnswers(connection) {
+    let answer
+    connection.answer = new Promise((resolve) => {
+      answer = resolve
+    })
+    return answer
+  }
+
+  it('does not turn on the heating when the valve is off, and goes with the next command to heat', async () => {
+    const { connection, device, set, setTemperature, target, temperature } = await buildIn('1')
+    expect(await setTemperature(18)).toBe(true)
+    expect(connection.sent).toEqual([])
+    expect(target()).toBe(OFF)
+
+    // The valve still reports its own temperature
+    await device.externalUpdate({ workMode: '1', curTargetTemp: 70 })
+    expect(temperature()).toBe(18)
+
+    await set(HEAT)
+    expect(connection.sent).toEqual([HEAT_TO_18])
+    expect(temperature()).toBe(18)
+
+    // Only once
+    await set(OFF)
+    await set(HEAT)
+    expect(connection.sent.slice(1)).toEqual([
+      { workMode: '1' },
+      { workMode: '0' },
+    ])
+  })
+
+  it('is kept when the command to heat fails', async () => {
+    const { connection, set, setTemperature, temperature } = await buildIn('1')
+    await setTemperature(18)
+    connection.fail = true
+    expect(await set(HEAT)).toBe(false)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(temperature()).toBe(18)
+
+    connection.fail = false
+    await set(HEAT)
+    expect(connection.sent).toEqual([HEAT_TO_18, HEAT_TO_18])
+  })
+
+  it('is the one of the schedule after a change to auto', async () => {
+    const { connection, set, setTemperature, temperature } = await buildIn('1')
+    await setTemperature(18)
+    await set(AUTO)
+    expect(connection.sent).toEqual([
+      { workMode: '2' },
+    ])
+    expect(temperature()).toBe(21)
+  })
+
+  it('is the one of the valve when it is turned on outside homekit', async () => {
+    const { connection, device, set, setTemperature, temperature } = await buildIn('1')
+    await setTemperature(18)
+    await device.externalUpdate({ workMode: '0' })
+    expect(temperature()).toBe(21)
+
+    await set(OFF)
+    await set(HEAT)
+    expect(connection.sent).toEqual([
+      { workMode: '1' },
+      { workMode: '0' },
+    ])
+  })
+
+  it.each([
+    [
+      '0',
+      { workMode: '0', manTargetTemp: 180 },
+    ],
+    [
+      '2',
+      { workMode: '2', autoTargetTemp: 180 },
+    ],
+  ])('is sent at once in work mode %s', async (workMode, params) => {
+    const { connection, setTemperature } = await buildIn(workMode)
+    await setTemperature(18)
+    expect(connection.sent).toEqual([params])
+  })
+
+  it.each([
+    [
+      HEAT,
+      { workMode: '0' },
+      { workMode: '0', manTargetTemp: 200 },
+    ],
+    [
+      AUTO,
+      { workMode: '2' },
+      { workMode: '2', autoTargetTemp: 200 },
+    ],
+  ])('is sent when a scene sets it together with mode %i', async (mode, ...params) => {
+    const { connection, set, setTemperature, target, temperature } = await buildIn('1')
+    const answer = holdAnswers(connection)
+    const commands = [
+      set(mode),
+      setTemperature(20),
+    ]
+    answer()
+    await Promise.all(commands)
+
+    expect(connection.sent).toEqual(params)
+    expect(target()).toBe(mode)
+    expect(temperature()).toBe(20)
+  })
+
+  it('does not turn the heating on again when a scene sets it together with off', async () => {
+    const { connection, set, setTemperature } = await buildIn('0')
+    const answer = holdAnswers(connection)
+    const commands = [
+      set(OFF),
+      setTemperature(18),
+    ]
+    answer()
+    await Promise.all(commands)
+
+    expect(connection.sent).toEqual([
+      { workMode: '1' },
+    ])
+  })
+
+  it('is the old one again when the command to turn it off fails in such a scene', async () => {
+    const { connection, set, setTemperature, target, temperature } = await buildIn('0')
+    const answer = holdAnswers(connection)
+    connection.fail = true
+    const commands = [
+      set(OFF),
+      setTemperature(18),
+    ]
+    answer()
+    await Promise.all(commands)
+    await vi.advanceTimersByTimeAsync(2000)
+
+    expect(target()).toBe(HEAT)
+    expect(temperature()).toBe(21)
+  })
+
+  it('is the newest one when it is set again before the answer to heat', async () => {
+    const { connection, set, setTemperature, temperature } = await buildIn('1')
+    await setTemperature(18)
+    const answer = holdAnswers(connection)
+    const heat = set(HEAT)
+
+    // This one is answered first
+    connection.answer = undefined
+    await setTemperature(20)
+    answer()
+    await heat
+
+    expect(connection.sent).toEqual([
+      HEAT_TO_18,
+      { workMode: '0', manTargetTemp: 200 },
+    ])
+    expect(temperature()).toBe(20)
   })
 })
 

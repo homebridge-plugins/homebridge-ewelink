@@ -19,6 +19,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: show a garage door, gate or lock as open when the cloud gives no answer to an open command
 - fix: let a moving rf blind, door or window go back to where its movement started
 - fix: do not show a simulated valve as in use after the command to open it has failed
+- fix: do not turn on a zigbee radiator valve that is off when its temperature is changed
 
 ## v12.20.7 (2026-12-29)
 
