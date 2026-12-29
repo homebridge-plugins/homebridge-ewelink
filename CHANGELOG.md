@@ -15,6 +15,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: do not show a motor used as a garage door as moving after a command to it has failed
 - fix: log smoke as detected when a zigbee smoke sensor detects it, and not the other way round
 - fix: set up ewelink virtual switches and buttons, which could not be initialised before
+- fix: show rolling doors of type 91 and 258 as not responding, as they are not supported yet
 
 ## v12.20.7 (2026-12-29)
 
