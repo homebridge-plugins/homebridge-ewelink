@@ -2,7 +2,7 @@
 
 All notable changes to `@homebridge-plugins/homebridge-ewelink` will be documented in this file.
 
-## v12.20.7 (Pending Release)
+## v12.20.7 (2026-12-29)
 
 ### Changed
 
