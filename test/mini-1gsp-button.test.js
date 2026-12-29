@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import deviceTypes from '../lib/device/index.js'
 import { makeAccessory, makePlatform } from './harness.js'
@@ -37,6 +37,7 @@ describe('the mini-1gsp wall switch', () => {
     const { device, accessory } = build()
 
     await device.externalUpdate({
+      updateSource: 'WS',
       localKeyPass: { outlet: 0, key: 2 },
     })
 
@@ -47,6 +48,7 @@ describe('the mini-1gsp wall switch', () => {
   it('keeps the button after a restart', async () => {
     const { device, accessory } = build()
     await device.externalUpdate({
+      updateSource: 'WS',
       localKeyPass: { outlet: 0, key: 0 },
     })
 
@@ -59,9 +61,35 @@ describe('the mini-1gsp wall switch', () => {
     const { device, accessory } = build()
 
     await device.externalUpdate({
+      updateSource: 'WS',
       localKeyPass: { outlet: 0, key: 3 },
     })
 
     expect(accessory.getService('StatelessProgrammableSwitch')).toBeUndefined()
+  })
+
+  it('leaves an old press from the device list alone', async () => {
+    const { device, accessory } = build()
+
+    // The device list has no update source
+    await device.externalUpdate({
+      localKeyPass: { outlet: 0, key: 0 },
+    })
+
+    expect(accessory.getService('StatelessProgrammableSwitch')).toBeUndefined()
+  })
+})
+
+describe('the button of a mini r3 or r4', () => {
+  it('leaves an old press from the device list alone', async () => {
+    const { device, accessory } = build(makeAccessory('MINIR4', { eweUIID: 138, eweModel: 'MINIR4' }))
+    const button = accessory.getService('StatelessProgrammableSwitch')
+    const presses = vi.spyOn(button, 'updateCharacteristic')
+
+    await device.externalUpdate({ key: 0, trigTime: '1' })
+    expect(presses).not.toHaveBeenCalled()
+
+    await device.externalUpdate({ updateSource: 'WS', key: 0, trigTime: '2' })
+    expect(presses).toHaveBeenCalledWith('ProgrammableSwitchEvent', 0)
   })
 })
