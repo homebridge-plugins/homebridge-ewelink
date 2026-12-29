@@ -394,6 +394,7 @@ sim.deviceSensorLeak
   service: Battery
   service: LeakSensor
     LastActivation
+    LeakDetected
 
 sim.deviceSensorVisible
   logging: on
@@ -584,6 +585,7 @@ zb.deviceSensorAmbient
   logging: on
   service: Battery
   service: HumiditySensor
+    CurrentRelativeHumidity
   service: TemperatureSensor
     CurrentTemperature  [minStep=0.1]
 
@@ -592,6 +594,7 @@ zb.deviceSensorContact
   service: Battery
   service: ContactSensor
     ClosedDuration
+    ContactSensorState
     LastActivation
     OpenDuration
     ResetTotal
@@ -602,6 +605,7 @@ zb.deviceSensorLeak
   service: Battery
   service: LeakSensor
     LastActivation
+    LeakDetected
 
 zb.deviceSensorMotion
   logging: on
@@ -614,11 +618,13 @@ zb.deviceSensorOccupancy
   service: Battery
   service: OccupancySensor
     LastActivation
+    OccupancyDetected
 
 zb.deviceSensorSmoke
   logging: on
   service: Battery
   service: SmokeSensor
+    SmokeDetected
 
 zb.deviceSiren
   logging: on
