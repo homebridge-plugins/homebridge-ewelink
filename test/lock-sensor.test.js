@@ -35,6 +35,8 @@ function build(sensorType) {
       switch: isOpen ? 'on' : 'off',
       updateSource: 'WS',
     }),
+    lock: () => service.getCharacteristic('LockTargetState').setHandler(1),
+    target: () => service.getCharacteristic('LockTargetState').value,
     state: () => service.getCharacteristic('LockCurrentState').value,
   }
 }
@@ -62,6 +64,22 @@ describe.each(['deviceSensorHidden', 'deviceSensorVisible'])('a lock with a %s',
     expect(state()).toBe(0)
 
     await vi.advanceTimersByTimeAsync(10000)
+    expect(state()).toBe(1)
+  })
+
+  it('is not shown as locked while the door is open', async () => {
+    const { lock, report, state, target } = build(sensorType)
+    await report(true)
+    await lock()
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(state()).toBe(0)
+    expect(target()).toBe(0)
+
+    await report(false)
+    expect(state()).toBe(1)
+    expect(target()).toBe(1)
+
+    await lock()
     expect(state()).toBe(1)
   })
 })
