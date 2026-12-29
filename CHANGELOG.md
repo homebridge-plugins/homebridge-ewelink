@@ -42,6 +42,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: keep a garage door closed when its sensor only said open for a moment
 - fix: show a press on an rf remote button that has no settings of its own
 - fix: do not show a garage door as closed after opening it when its sensor is silent
+- fix: close a zigbee valve in time also when homebridge stopped by a power cut
 
 ## v12.20.4 (2026-12-27)
 

@@ -208,6 +208,7 @@ export function makePlatform(overrides = {}) {
   const sent = []
 
   const platform = {
+    saveAccessoryUpdate: () => {},
     log,
     lang: platformLang,
     consts: platformConsts,

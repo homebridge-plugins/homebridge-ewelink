@@ -25,7 +25,12 @@ afterEach(() => {
 
 function build() {
   const connection = { fail: false, sent: [] }
+  const accessory = makeAccessory('Valve', { eweUIID: 7027 })
+  let onDisk
   const platform = makePlatform({
+    saveAccessoryUpdate: () => {
+      onDisk = structuredClone(accessory.context)
+    },
     sendDeviceUpdate: async (acc, params) => {
       connection.sent.push(params.switch)
       if (connection.fail) {
@@ -33,7 +38,6 @@ function build() {
       }
     },
   })
-  const accessory = makeAccessory('Valve', { eweUIID: 7027 })
   const start = () => {
     const device = new deviceTypes.zb.deviceZigbeeWaterValve(platform, accessory)
     devices.push(device)
@@ -54,6 +58,13 @@ function build() {
     restartAfter: async (seconds) => {
       first.destroy()
       await vi.advanceTimersByTimeAsync(seconds * SECOND)
+      return start()
+    },
+    // The same, but Homebridge had no time to save anything
+    powerCutFor: async (seconds) => {
+      first.destroy()
+      await vi.advanceTimersByTimeAsync(seconds * SECOND)
+      accessory.context = onDisk ?? { eweUIID: 7027 }
       return start()
     },
   }
@@ -94,6 +105,27 @@ describe('the run timer of a zigbee valve', () => {
     await vi.advanceTimersByTimeAsync(SECOND)
     expect(connection.sent).toEqual([true, false])
     expect(value('Active')).toBe(0)
+  })
+
+  it('closes the valve after a power cut as well', async () => {
+    const { connection, set, powerCutFor } = build()
+    await set(1)
+    await powerCutFor(40)
+
+    await vi.advanceTimersByTimeAsync(59 * SECOND)
+    expect(connection.sent).toEqual([true])
+    await vi.advanceTimersByTimeAsync(SECOND)
+    expect(connection.sent).toEqual([true, false])
+  })
+
+  it('leaves a valve alone after a power cut that was closed before it', async () => {
+    const { connection, set, powerCutFor } = build()
+    await set(1)
+    await set(0)
+    await powerCutFor(40)
+
+    await vi.advanceTimersByTimeAsync(600 * SECOND)
+    expect(connection.sent).toEqual([true, false])
   })
 
   it('closes the valve after the rest of the time if there is any left', async () => {
