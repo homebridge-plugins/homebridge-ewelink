@@ -8,6 +8,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 
 - chore(deps): update the antfu eslint config to v11
 - fix: do not show a zigbee radiator valve as off after the command for that has failed
+- fix: keep the mode of a th device shown as a thermostat when a command to change it fails
 
 ## v12.20.7 (2026-12-29)
 

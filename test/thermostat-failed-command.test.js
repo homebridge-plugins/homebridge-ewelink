@@ -11,6 +11,7 @@ import { buildHandler } from './build-handlers.js'
 
 const OFF = 0
 const HEAT = 1
+const COOL = 2
 const AUTO = 3
 
 let cleanups = []
@@ -133,5 +134,50 @@ describe('a zigbee radiator valve', () => {
       { workMode: '0' },
     ])
     expect(target()).toBe(HEAT)
+  })
+})
+
+describe('a th device shown as a thermostat', () => {
+  it.each([
+    // It heats or cools only when that is needed, so without a command it is idle
+    [
+      { showHeatCool: true },
+      HEAT,
+      COOL,
+      25,
+    ],
+    [
+      { showHeatCool: true },
+      COOL,
+      HEAT,
+      15,
+    ],
+    [{}, AUTO, OFF, 15],
+  ])('with %o keeps its mode %i when setting %i fails', async (deviceConf, before, after, temperature) => {
+    const { connection, device, set, target } = build('sim.deviceThThermostat', 15, deviceConf)
+    await device.externalUpdate({
+      currentTemperature: String(temperature),
+    })
+    expect(await set(before)).toBe(true)
+    connection.fail = true
+    expect(await set(after)).toBe(false)
+    await vi.advanceTimersByTimeAsync(2000)
+
+    expect(target()).toBe(before)
+  })
+
+  it('still heats when it gets cold after a command to cool has failed', async () => {
+    const { connection, device, set } = build('sim.deviceThThermostat', 15, { showHeatCool: true })
+    await device.externalUpdate({ currentTemperature: '25' })
+    await set(HEAT)
+    connection.fail = true
+    await set(COOL)
+    await vi.advanceTimersByTimeAsync(2000)
+    connection.fail = false
+    connection.sent = []
+
+    await device.externalUpdate({ currentTemperature: '10' })
+    expect(connection.sent).toHaveLength(1)
+    expect(connection.sent[0].switch).toBe('on')
   })
 })
