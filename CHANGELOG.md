@@ -13,6 +13,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: let a light be turned on after the command for its festive scene has failed
 - fix: show a simulated valve or tap as in use again when the command to close it fails
 - fix: do not show a motor used as a garage door as moving after a command to it has failed
+- fix: log smoke as detected when a zigbee smoke sensor detects it, and not the other way round
 
 ## v12.20.7 (2026-12-29)
 
