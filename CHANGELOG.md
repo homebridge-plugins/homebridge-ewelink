@@ -34,6 +34,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: keep the accessories of a multi-channel device shown as outlets when homebridge restarts
 - fix(heater): turn a device shown as a heater or cooler off when its temperature sensor is lost
 - fix: show a door or sensor that changed while the web socket was down
+- fix: let a garage door with a sensor be closed again when it did not get there
 
 ## v12.20.4 (2026-12-27)
 
