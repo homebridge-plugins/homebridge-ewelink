@@ -11,6 +11,7 @@ import { makeAccessory, makePlatform } from './harness.js'
 
 const OPEN = 0
 const CLOSED = 1
+const OPENING = 2
 const CLOSING = 3
 
 beforeEach(() => {
@@ -90,13 +91,21 @@ describe.each(['deviceSensorHidden', 'deviceSensorVisible'])('a garage door with
     expect(target()).toBe(CLOSED)
   })
 
-  it('is closed again when it did not open, and never in between when it did', async () => {
-    const { command, report, door } = build(sensorType)
+  it('is not shown as closed after a command to open it, and can be closed, when the sensor is silent', async () => {
+    const { platform, command, report, door } = build(sensorType)
     report(false)
     command(OPEN)
-    await vi.advanceTimersByTimeAsync(30000)
-    expect(door()).toBe(CLOSED)
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(door()).toBe(OPENING)
 
+    command(CLOSED)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(platform.sendDeviceUpdate).toHaveBeenCalledTimes(2)
+  })
+
+  it('is never shown as closed while it opens', async () => {
+    const { command, report, door } = build(sensorType)
+    report(false)
     command(OPEN)
     await vi.advanceTimersByTimeAsync(4000)
     report(true)
