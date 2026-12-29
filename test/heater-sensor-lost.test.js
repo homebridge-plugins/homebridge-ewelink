@@ -64,6 +64,17 @@ describe.each([
     expect(last()).toBe('on')
   })
 
+  it('goes off at its target when it is offline in the cloud, but works over the home network', async () => {
+    const { platform, control, last } = await build(type, temperature)
+    control.accessory.context.reachableLAN = true
+    control.markStatus(false)
+    platform.temperatureCache.set('sensor1', type === 'deviceHeater'
+      ? 30
+      : 10)
+    await vi.advanceTimersByTimeAsync(3 * 60 * 1000)
+    expect(last()).toBe('off')
+  })
+
   it('stays on while the sensor sends the same temperature', async () => {
     const { platform, last } = await build(type, temperature)
     for (let i = 0; i < 5; i += 1) {

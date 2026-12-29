@@ -44,6 +44,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: do not show a garage door as closed after opening it when its sensor is silent
 - fix: close a zigbee valve in time also when homebridge stopped by a power cut
 - fix: do not use the old cloud state of a device that only works on the home network
+- fix: turn a heater or cooler off at its target when only the home network reaches it
 
 ## v12.20.4 (2026-12-27)
 
