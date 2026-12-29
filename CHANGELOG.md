@@ -37,6 +37,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: let a garage door with a sensor be closed again when it did not get there
 - fix: do not show a lock as locked while its sensor says that the door is open
 - fix: keep showing a leak that started before homebridge did, or was reported late
+- fix: do not use a change of one channel for another on a simulated valve or tap
 
 ## v12.20.4 (2026-12-27)
 
