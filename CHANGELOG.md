@@ -52,6 +52,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: put an eachen garage door or gate back to its old state after a failed command
 - fix: keep the time limit of a zigbee water valve when the answer to its command is lost
 - fix: do not show a garage door as closed when it was opened again while it closed
+- fix: do not show a relay used as a heater, cooler or humidifier as running after it went off
 
 ## v12.20.4 (2026-12-27)
 

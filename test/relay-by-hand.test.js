@@ -91,6 +91,36 @@ describe.each(TYPES)('a relay shown as a %s', (type, eweUIID, tileName, on) => {
   })
 })
 
+// A relay that goes off by itself, such as in a short power cut. The tile went on
+// saying that it was running, and nothing turned it on again
+describe.each(TYPES)('a relay shown as a %s that goes off', (type, eweUIID, tileName, on) => {
+  const running = () => device.cacheHeat === 'on' || device.cacheCool === 'on' || device.cacheHumid === 'on'
+
+  it('turns the tile off when the plugin had turned it on', async () => {
+    const { tile, says } = build(type, eweUIID, tileName)
+    device.getTemperature = async () => {}
+    says('on')
+    device.relay.sending({ switch: 'on' })
+    says('off')
+    expect(tile()).toBe(on)
+    expect(running()).toBe(true)
+
+    await vi.advanceTimersByTimeAsync(11000)
+    says('off')
+    expect(tile()).toBe(0)
+    expect(running()).toBe(false)
+  })
+
+  it('is no longer taken as running after a restart, but can go on again', () => {
+    const { tile, says } = build(type, eweUIID, tileName)
+    says('on')
+    device.relay.onByHand = false
+    says('off')
+    expect(tile()).toBe(on)
+    expect(running()).toBe(false)
+  })
+})
+
 describe('a thermostat that is turned on by hand', () => {
   it('goes on with the mode it had last', async () => {
     const { tile, says } = build('deviceThThermostat', 15, MODE, { showHeatCool: true })
