@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import Platform from '../lib/platform.js'
+import platformConsts from '../lib/utils/constants.js'
 import platformLang from '../lib/utils/lang-en.js'
 import { makeAccessory, makePlatform } from './harness.js'
 
@@ -62,5 +63,13 @@ describe('the state of a door sensor', () => {
 
   it('is not open for a sensor that is not there', () => {
     expect(platform.isSensorOpen('otherSensor')).toBe(false)
+  })
+
+  it('is used from every contact sensor the plugin knows', () => {
+    const { garageSensors, sensorContact, zbSensorContact } = platformConsts.devices
+    expect(garageSensors).toEqual(expect.arrayContaining([
+      ...sensorContact,
+      ...zbSensorContact,
+    ]))
   })
 })

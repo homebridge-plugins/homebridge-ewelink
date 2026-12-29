@@ -46,6 +46,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: do not use the old cloud state of a device that only works on the home network
 - fix: turn a heater or cooler off at its target when only the home network reaches it
 - fix: do not show a garage door as open when its sensor cannot be heard
+- fix: let each zigbee contact sensor be used for a garage door or lock
 
 ## v12.20.4 (2026-12-27)
 
