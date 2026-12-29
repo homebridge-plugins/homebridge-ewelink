@@ -25,9 +25,11 @@ afterEach(() => {
 
 function build() {
   const connection = { fail: false, sent: [] }
+  const asked = []
   const accessory = makeAccessory('Valve', { eweUIID: 7027 })
   let onDisk
   const platform = makePlatform({
+    deviceUpdateError: async (acc, err, requestRefresh) => asked.push(requestRefresh),
     saveAccessoryUpdate: () => {
       onDisk = structuredClone(accessory.context)
     },
@@ -51,6 +53,7 @@ function build() {
     valve.updateCharacteristic('Active', value)
   }
   return {
+    asked,
     connection,
     set,
     value: characteristic => valve.getCharacteristic(characteristic).value,
@@ -83,6 +86,27 @@ describe('the run timer of a zigbee valve', () => {
     await vi.advanceTimersByTimeAsync(600 * SECOND)
     expect(connection.sent).toEqual([true, false, false, false])
     expect(value('Active')).toBe(0)
+  })
+
+  // The answer to a command can get lost after the valve has moved
+  it('starts when the valve says it is open after a command that failed', async () => {
+    const { connection, set, value } = build()
+    connection.fail = true
+    await expect(set(1)).rejects.toThrow()
+    connection.fail = false
+    await devices[0].externalUpdate({ switch: true })
+    expect(value('Active')).toBe(1)
+
+    await vi.advanceTimersByTimeAsync(110 * SECOND)
+    expect(connection.sent).toEqual([true, false])
+    expect(value('Active')).toBe(0)
+  })
+
+  it('asks for the state of the valve after a command that failed', async () => {
+    const { connection, set, asked } = build()
+    connection.fail = true
+    await expect(set(1)).rejects.toThrow()
+    expect(asked).toEqual([true])
   })
 
   it('stops trying once the valve is reported as closed', async () => {

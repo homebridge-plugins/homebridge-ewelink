@@ -50,6 +50,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: keep an open garage door shown as open after a power cut
 - fix: show a relay used as a heater, cooler or humidifier as on when it is turned on by hand
 - fix: put an eachen garage door or gate back to its old state after a failed command
+- fix: keep the time limit of a zigbee water valve when the answer to its command is lost
 
 ## v12.20.4 (2026-12-27)
 
