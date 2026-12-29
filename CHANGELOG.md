@@ -7,6 +7,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 ### Changed
 
 - fix: show no response for sensors too when the connection to ewelink is gone for a while
+- chore(deps): dependency updates
 
 ## v12.20.6 (2026-12-29)
 
