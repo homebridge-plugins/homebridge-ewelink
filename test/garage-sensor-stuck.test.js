@@ -79,6 +79,17 @@ describe.each(['deviceSensorHidden', 'deviceSensorVisible'])('a garage door with
     expect(door()).toBe(CLOSED)
   })
 
+  it('stays closed when it was only open for a moment', async () => {
+    const { report, door, target } = build(sensorType)
+    report(false)
+    report(true)
+    await vi.advanceTimersByTimeAsync(3000)
+    report(false)
+    await vi.advanceTimersByTimeAsync(60000)
+    expect(door()).toBe(CLOSED)
+    expect(target()).toBe(CLOSED)
+  })
+
   it('is closed again when it did not open, and never in between when it did', async () => {
     const { command, report, door } = build(sensorType)
     report(false)

@@ -39,6 +39,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: keep showing a leak that started before homebridge did, or was reported late
 - fix: do not use a change of one channel for another on a simulated valve or tap
 - fix: close the valve of a switch and valve accessory when its run time is over
+- fix: keep a garage door closed when its sensor only said open for a moment
 
 ## v12.20.4 (2026-12-27)
 
