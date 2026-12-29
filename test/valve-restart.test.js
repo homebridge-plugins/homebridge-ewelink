@@ -56,6 +56,7 @@ describe.each([
   ['deviceValveOne', 'Valve', 1],
   ['deviceValveTwo', 'Valve 2', 126],
   ['deviceValveFour', 'Valve D', 4],
+  ['deviceSwitchValve', 'Valve', 126],
 ])('%s after a restart', (...simulation) => {
   const OPEN = { Active: 1, InUse: 1, SetDuration: 300 }
 
@@ -94,11 +95,16 @@ describe.each([
       { Active: 0, InUse: 0 },
       {},
     ],
-    [
-      'a valve without a timer',
-      { Active: 1, InUse: 1 },
-      { disableTimer: true },
-    ],
+    // The valve of a switch and valve always has a timer
+    ...simulation[0] === 'deviceSwitchValve'
+      ? []
+      : [
+          [
+            'a valve without a timer',
+            { Active: 1, InUse: 1 },
+            { disableTimer: true },
+          ],
+        ],
   ])('leaves %s alone', async (text, saved, deviceConf) => {
     const { sent } = restart(...simulation, saved, deviceConf)
 

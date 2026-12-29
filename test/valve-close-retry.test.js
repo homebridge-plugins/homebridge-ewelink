@@ -28,6 +28,7 @@ const SIMULATIONS = [
   ['deviceValveOne', 'Valve', 1],
   ['deviceValveTwo', 'Valve 2', 126],
   ['deviceValveFour', 'Valve D', 4],
+  ['deviceSwitchValve', 'Valve', 126],
 ]
 
 function build(name, valveName, eweUIID, deviceConf = {}) {
@@ -108,7 +109,8 @@ describe.each(SIMULATIONS)('%s', (...simulation) => {
     expect(value('Active')).toBe(0)
   })
 
-  it('does not try again when the user has turned the timer off', async () => {
+  // The valve of a switch and valve always has a timer
+  it.skipIf(simulation[0] === 'deviceSwitchValve')('does not try again when the user has turned the timer off', async () => {
     const { connection, set } = build(...simulation, { disableTimer: true })
     await set(1)
     connection.fail = true
