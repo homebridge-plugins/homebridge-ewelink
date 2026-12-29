@@ -2,6 +2,12 @@
 
 All notable changes to `@homebridge-plugins/homebridge-ewelink` will be documented in this file.
 
+## v12.20.6 (Pending Release)
+
+### Changed
+
+- fix: do not send a garage door, gate or lock command twice when the first may have arrived
+
 ## v12.20.5 (2026-12-29)
 
 ### Changed
