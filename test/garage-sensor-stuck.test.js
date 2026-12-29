@@ -29,12 +29,17 @@ function build(sensorType) {
     },
   })
   platform.sendDeviceUpdate = vi.fn(async () => {})
+  let canHearSensor = true
   const garage = makeAccessory('Garage', { eweDeviceId: 'garage1', eweUIID: 1 })
   const sensor = makeAccessory('Sensor', { eweDeviceId: 'sensor1', eweUIID: 102 })
   garage.control = new deviceTypes.sim.deviceGarageOne(platform, garage)
   sensor.control = new deviceTypes.sim[sensorType](platform, sensor, garage)
+  platform.isSensorOpen = id => id === 'sensor1' && canHearSensor && sensor.control.cacheState === 1
   const service = garage.getService('GarageDoorOpener')
   return {
+    loseSensor: () => {
+      canHearSensor = false
+    },
     platform,
     command: value => garage.control.internalUpdate(value),
     report: isOpen => sensor.control.externalUpdate({
@@ -69,6 +74,19 @@ describe.each(['deviceSensorHidden', 'deviceSensorVisible'])('a garage door with
     command(CLOSED)
     await vi.advanceTimersByTimeAsync(1000)
     expect(platform.sendDeviceUpdate).toHaveBeenCalledTimes(2)
+  })
+
+  // The door did close, and with one relay a second command to close it opens it
+  it('is not shown as open when the sensor cannot be heard', async () => {
+    const { platform, command, loseSensor, door } = await buildOpen(sensorType)
+    loseSensor()
+    command(CLOSED)
+    await vi.advanceTimersByTimeAsync(20000)
+    expect(door()).toBe(CLOSING)
+
+    command(CLOSED)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(platform.sendDeviceUpdate).toHaveBeenCalledTimes(1)
   })
 
   it('stays closed when the sensor says so', async () => {
