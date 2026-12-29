@@ -17,6 +17,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: set up ewelink virtual switches and buttons, which could not be initialised before
 - fix: show rolling doors of type 91 and 258 as not responding, as they are not supported yet
 - fix: show a garage door, gate or lock as open when the cloud gives no answer to an open command
+- fix: let a moving rf blind, door or window go back to where its movement started
 
 ## v12.20.7 (2026-12-29)
 

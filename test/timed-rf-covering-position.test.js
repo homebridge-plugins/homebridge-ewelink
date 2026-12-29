@@ -138,6 +138,27 @@ for (const [name, Type] of Object.entries({ Blind, Door, Window })) {
       assert.deepEqual(x.errors, [])
     })
 
+    for (const [from, to, there, back] of [
+      [0, 100, OPEN, CLOSE],
+      [100, 0, CLOSE, OPEN],
+    ]) {
+      it(`goes back to ${from} when that is set while it moves to ${to}`, async () => {
+        const x = setup(from)
+        await move(x.covering, to, 60000)
+        await move(x.covering, from, 300000)
+
+        assert.deepEqual(x.sent, [there, back, STOP])
+        assert.equal(x.context.cacheCurrentPosition, from)
+        assert.equal(x.context.cacheTargetPosition, from)
+        assert.equal(x.context.cachePositionState, 2)
+        assert.deepEqual(x.errors, [])
+
+        // It is there now, so there is nothing more to send
+        await move(x.covering, from, 300000)
+        assert.equal(x.sent.length, 3)
+      })
+    }
+
     for (const [reason, newTarget] of [
       ['a new move', 100],
       ['a stop', 10],
