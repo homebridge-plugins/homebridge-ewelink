@@ -322,6 +322,38 @@ describe('a login after the first one', () => {
   })
 })
 
+describe('a command that fails', () => {
+  it.each([
+    [
+      'may have arrived when no answer came',
+      true,
+      async () => {
+        throw new Error('WebSocket request was rejected by timeout')
+      },
+    ],
+    [
+      'may have arrived when the cloud got no answer from the device',
+      true,
+      async () => ({ error: 504 }),
+    ],
+    [
+      'did not arrive when the cloud refused it',
+      false,
+      async () => ({ error: 503 }),
+    ],
+  ])('%s', async (name, mayHaveArrived, answer) => {
+    await client.login()
+    await vi.advanceTimersByTimeAsync(0)
+    answerLogin = answer
+
+    await expect(client.sendUpdate({
+      params: { switch: 'on' },
+    })).rejects.toMatchObject({
+      mayHaveArrived,
+    })
+  })
+})
+
 describe('stopping the web socket client', () => {
   it('cancels a reconnect that is waiting', async () => {
     answerLogin = refused

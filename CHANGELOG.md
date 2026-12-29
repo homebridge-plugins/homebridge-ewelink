@@ -7,6 +7,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 ### Changed
 
 - fix: do not send a garage door, gate or lock command twice when the first may have arrived
+- fix: do not show a garage door, gate or lock as closed when it may have opened without an answer
 
 ## v12.20.5 (2026-12-29)
 
