@@ -144,6 +144,58 @@ describe('the online status after a web socket reconnect', () => {
     expect(accessory.context.reachableWAN).toBe(true)
   })
 
+  it('shows what happened during the gap', async () => {
+    const { deviceid, accessory } = addDevice(true)
+    listing({
+      deviceid,
+      online: true,
+      params: { lock: 1 },
+    })
+
+    await platform.refreshOnlineStatus()
+
+    expect(accessory.control.externalUpdate).toHaveBeenCalledExactlyOnceWith({ lock: 1 })
+  })
+
+  it('does not take a relay that is on for a button that was pressed', async () => {
+    const { deviceid, accessory } = addDevice(true)
+    accessory.context.showAs = 'garage'
+    listing({
+      deviceid,
+      online: true,
+      params: { switch: 'on' },
+    })
+
+    await platform.refreshOnlineStatus()
+
+    expect(accessory.control.externalUpdate).not.toHaveBeenCalled()
+  })
+
+  it('keeps the newer state of a device that was heard from', async () => {
+    const { deviceid, accessory } = addDevice(true)
+    platform.httpClient = {
+      getDevices: async () => {
+        await platform.receiveDeviceUpdate({
+          deviceid,
+          params: { online: true, lock: 0, updateSource: 'WS' },
+        })
+        return {
+          httpDeviceList: [
+            {
+              deviceid,
+              online: true,
+              params: { lock: 1 },
+            },
+          ],
+        }
+      },
+    }
+
+    await platform.refreshOnlineStatus()
+
+    expect(accessory.control.externalUpdate).toHaveBeenCalledTimes(1)
+  })
+
   it('only logs a failed list at debug level, and removes nothing', async () => {
     const { accessory } = addDevice(false)
     platform.httpClient = {
