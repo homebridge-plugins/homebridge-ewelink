@@ -9,6 +9,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: do not send a garage door, gate or lock command twice when the first may have arrived
 - fix: do not show a garage door, gate or lock as closed when it may have opened without an answer
 - fix: show no response for cloud devices when the connection to ewelink is gone for a while
+- docs: say that the internal api sends the ewelink username and password without encryption
 
 ## v12.20.5 (2026-12-29)
 

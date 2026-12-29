@@ -132,7 +132,7 @@
       "apiPort": {
         "type": "integer",
         "title": "Internal API Port",
-        "description": "Port to use for the internal HTTP API. Set to 0 to disable. Set to 1 to choose a randomly available port.",
+        "description": "Port to use for the internal HTTP API. Set to 0 to disable. Set to 1 to choose a randomly available port. The login for this API is your eWeLink username and password, and it is sent over plain HTTP without encryption, so others on your network may be able to read it. Only turn this on in a network you trust, and never open the port to the internet.",
         "minimum": 0
       },
       "singleDevices": {
