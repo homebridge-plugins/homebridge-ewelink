@@ -1,0 +1,104 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import deviceTypes from '../lib/device/index.js'
+import Platform from '../lib/platform.js'
+import platformLang from '../lib/utils/lang-en.js'
+import { makeAccessory, makePlatform } from './harness.js'
+
+/**
+ * When the connection to the cloud was lost, devices that only work through the
+ * cloud kept showing their last state, however old it was.
+ */
+
+let platform
+let accessories
+
+// Each test uses its own device ids, as the platform's accessory map is shared
+let nextId = 0
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  accessories = []
+  platform = Object.assign(new Platform(), makePlatform(), { lang: platformLang })
+  platform.wsClient = {
+    requestUpdate: vi.fn(async () => {}),
+  }
+})
+
+afterEach(() => {
+  accessories.forEach(accessory => platform.removeAccessory(accessory))
+  vi.useRealTimers()
+})
+
+/** A switch that is on, and a way to read it as HomeKit would. */
+function addSwitch(context) {
+  nextId += 1
+  const eweDeviceId = `cloud${nextId}`
+  const accessory = makeAccessory(eweDeviceId, {
+    eweDeviceId,
+    hbDeviceId: `${eweDeviceId}SWX`,
+    eweUIID: 1,
+    firmware: undefined,
+    ...context,
+  })
+  accessory.UUID = platform.api.hap.uuid.generate(`${eweDeviceId}SWX`)
+  accessory.services = []
+  platform.configureAccessory(accessory)
+  platform.applyAccessoryLogging(accessory)
+  accessory.control = new deviceTypes.deviceSwitchSingle(platform, accessory)
+  accessory.control.externalUpdate({ switch: 'on' })
+  accessory.control.markStatus(accessory.context.reachableWAN)
+  accessories.push(accessory)
+  const characteristic = accessory.getService('Switch').getCharacteristic('On')
+  return {
+    eweDeviceId,
+    read: () => (characteristic.getHandler
+      ? characteristic.getHandler()
+      : characteristic.value),
+  }
+}
+
+describe('devices while the cloud connection is lost', () => {
+  it('show no response if they only work through the cloud, until it is back', () => {
+    const { read } = addSwitch({ reachableWAN: true, reachableLAN: false })
+    expect(read()).toBe(true)
+
+    platform.markCloudDevices(false)
+    expect(read).toThrow()
+
+    platform.markCloudDevices(true)
+    expect(read()).toBe(true)
+  })
+
+  it('stay as they are if they work over the home network', () => {
+    const { read } = addSwitch({ reachableWAN: true, reachableLAN: '192.0.2.1' })
+    platform.markCloudDevices(false)
+    expect(read()).toBe(true)
+  })
+
+  it('answer again once they are heard over the home network', async () => {
+    const { eweDeviceId, read } = addSwitch({ reachableWAN: true, reachableLAN: false })
+    platform.markCloudDevices(false)
+    expect(read).toThrow()
+
+    await platform.receiveDeviceUpdate({
+      deviceid: eweDeviceId,
+      params: { switch: 'on', online: true, updateSource: 'LAN' },
+    })
+    expect(read()).toBe(true)
+  })
+
+  it('stay offline afterwards if they were offline before', () => {
+    const { read } = addSwitch({ reachableWAN: false, reachableLAN: false })
+    platform.markCloudDevices(false)
+    platform.markCloudDevices(true)
+    expect(read).toThrow()
+  })
+
+  it('keep their state if the user has turned no response off', () => {
+    platform.config.disableNoResponse = true
+    const { read } = addSwitch({ reachableWAN: true, reachableLAN: false })
+    platform.markCloudDevices(false)
+    expect(read()).toBe(true)
+  })
+})

@@ -18,12 +18,21 @@ import { makeAccessory, makePlatform } from './harness.js'
  * scenes and automations away.
  */
 
+// What the plugin does when the cloud connection is lost, and when it is back
+const cloudEvents = {}
+
 vi.mock('../lib/connection/ws.js', () => ({
   default: class {
     login() {}
     stop() {}
     receiveUpdate() {}
-    receiveRelogin() {}
+    receiveLoss(f) {
+      cloudEvents.loss = f
+    }
+
+    receiveRelogin(f) {
+      cloudEvents.relogin = f
+    }
   },
 }))
 vi.mock('../lib/fakegato/fakegato-history.js', () => ({
@@ -191,5 +200,23 @@ describe('a restored accessory', () => {
     const { removed } = await start({ mode: 'wan', ...LOGIN, ignoredHomes: 'home1' })
 
     expect(removed).toBe(true)
+  })
+})
+
+describe('the cloud connection', () => {
+  it('has its loss and its return passed on to the devices', async () => {
+    await start({ mode: 'wan', ...LOGIN })
+    const markStatus = vi.fn()
+    platform.restored.control = { markStatus }
+    platform.restored.context.reachableWAN = true
+    platform.refreshOnlineStatus = vi.fn()
+
+    cloudEvents.relogin()
+    expect(markStatus).not.toHaveBeenCalled()
+    cloudEvents.loss()
+    expect(markStatus).toHaveBeenLastCalledWith(false)
+    cloudEvents.relogin()
+    expect(markStatus).toHaveBeenLastCalledWith(true)
+    expect(platform.refreshOnlineStatus).toHaveBeenCalledTimes(2)
   })
 })

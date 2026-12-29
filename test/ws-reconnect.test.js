@@ -322,6 +322,60 @@ describe('a login after the first one', () => {
   })
 })
 
+describe('a connection that is gone for a while', () => {
+  let onLoss
+
+  beforeEach(async () => {
+    onLoss = vi.fn()
+    client.receiveLoss(onLoss)
+    await client.login()
+    await vi.advanceTimersByTimeAsync(0)
+  })
+
+  it('is reported once', async () => {
+    answerLogin = async () => ({ error: 500 })
+    connections[0].listeners.onClose({ code: 1006 })
+    await vi.advanceTimersByTimeAsync(2 * MINUTE)
+    expect(onLoss).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(2 * MINUTE)
+    expect(onLoss).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(HOUR)
+    expect(onLoss).toHaveBeenCalledTimes(1)
+  })
+
+  it('is reported again after it was back', async () => {
+    for (let i = 1; i <= 2; i += 1) {
+      answerLogin = async () => ({ error: 500 })
+      connections.at(-1).listeners.onClose({ code: 1006 })
+      await vi.advanceTimersByTimeAsync(4 * MINUTE)
+      expect(onLoss).toHaveBeenCalledTimes(i)
+
+      answerLogin = accepted
+      await vi.advanceTimersByTimeAsync(5 * MINUTE)
+      expect(client.wsIsConnected).toBe(true)
+    }
+  })
+
+  it('is not reported for short drops', async () => {
+    for (let i = 0; i < 4; i += 1) {
+      connections.at(-1).listeners.onClose({ code: 1006 })
+      await vi.advanceTimersByTimeAsync(MINUTE)
+      expect(client.wsIsConnected).toBe(true)
+    }
+    await vi.advanceTimersByTimeAsync(HOUR)
+    expect(onLoss).not.toHaveBeenCalled()
+  })
+
+  it('is not reported after a shutdown', async () => {
+    answerLogin = async () => ({ error: 500 })
+    connections[0].listeners.onClose({ code: 1006 })
+    await client.stop()
+    await vi.advanceTimersByTimeAsync(HOUR)
+    expect(onLoss).not.toHaveBeenCalled()
+  })
+})
+
 describe('a command that fails', () => {
   it.each([
     [
