@@ -111,12 +111,37 @@ describe.each(SIMULATIONS)('%s', (...simulation) => {
 
   // The valve of a switch and valve always has a timer
   it.skipIf(simulation[0] === 'deviceSwitchValve')('does not try again when the user has turned the timer off', async () => {
-    const { connection, set } = build(...simulation, { disableTimer: true })
+    const { connection, set, value } = build(...simulation, { disableTimer: true })
     await set(1)
     connection.fail = true
     await set(0)
+    await vi.advanceTimersByTimeAsync(2 * SECOND)
+
+    // The water still runs
+    expect(value('Active')).toBe(1)
+    expect(value('InUse')).toBe(1)
 
     await vi.advanceTimersByTimeAsync(600 * SECOND)
     expect(connection.sent).toEqual(['on', 'off'])
+  })
+})
+
+describe.each([
+  ['deviceTapOne', 'Valve', 1],
+  ['deviceTapTwo', 'Tap 2', 126],
+])('%s', (...simulation) => {
+  it.each([
+    [1, 0],
+    [0, 1],
+  ])('keeps showing if the water runs when setting it from %i to %i fails', async (before, after) => {
+    const { connection, set, value } = build(...simulation)
+    await set(1)
+    await set(before)
+    connection.fail = true
+    await set(after)
+    await vi.advanceTimersByTimeAsync(2 * SECOND)
+
+    expect(Number(value('Active'))).toBe(before)
+    expect(value('InUse')).toBe(before)
   })
 })

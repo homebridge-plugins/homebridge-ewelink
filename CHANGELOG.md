@@ -11,6 +11,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: keep the mode of a th device shown as a thermostat when a command to change it fails
 - fix: still stop a moving rf blind, door or window at its target when a new command for it fails
 - fix: let a light be turned on after the command for its festive scene has failed
+- fix: show a simulated valve or tap as in use again when the command to close it fails
 
 ## v12.20.7 (2026-12-29)
 
