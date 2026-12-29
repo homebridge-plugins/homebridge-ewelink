@@ -27,6 +27,7 @@ const characteristic = {
 function makeCovering(Type, position = 0) {
   const sent = []
   const errors = []
+  const connection = { fail: false }
   const service = {
     getCharacteristic: () => ({
       onSet: () => {},
@@ -65,6 +66,9 @@ function makeCovering(Type, position = 0) {
     lang: {},
     log: () => {},
     sendDeviceUpdate: async (_accessory, params) => {
+      if (connection.fail) {
+        throw new Error('device unreachable')
+      }
       sent.push(params.rfChl)
     },
     deviceUpdateError: (_accessory, error) => errors.push(error),
@@ -76,6 +80,7 @@ function makeCovering(Type, position = 0) {
     removeService: () => {},
   })
   return {
+    connection,
     context,
     covering,
     errors,
@@ -132,5 +137,28 @@ for (const [name, Type] of Object.entries({ Blind, Door, Window })) {
       assert.equal(x.context.cachePositionState, 2)
       assert.deepEqual(x.errors, [])
     })
+
+    for (const [reason, newTarget] of [
+      ['a new move', 100],
+      ['a stop', 10],
+    ]) {
+      it(`still stops at the first target when the command for ${reason} fails`, async () => {
+        const x = setup(0)
+        await move(x.covering, 50, 15000)
+        x.connection.fail = true
+        await move(x.covering, newTarget, 0)
+        x.connection.fail = false
+        assert.equal(x.errors.length, 1)
+
+        // The saved position goes with the time that the movement started
+        assert.equal(x.context.cacheCurrentPosition, 0)
+        assert.equal(x.context.cacheTargetPosition, 50)
+
+        await vi.advanceTimersByTimeAsync(300000)
+        assert.deepEqual(x.sent, [OPEN, STOP])
+        assert.equal(x.context.cacheCurrentPosition, 50)
+        assert.equal(x.context.cachePositionState, 2)
+      })
+    }
   })
 }
