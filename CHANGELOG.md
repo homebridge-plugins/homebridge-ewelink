@@ -17,6 +17,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - feat(zigbee): add the zigbee plug of type 7020, with its power readings
 - feat: read the air quality sensors over the home network too, and not only through the cloud
 - feat(zigbee): show the wall buttons of a zbm5-3c switch when they are separated from its relays
+- fix: close a gate motor of type 216 with the right command, and show if it is really closed
 
 ## v12.20.8 (2026-12-29)
 

@@ -130,6 +130,33 @@ describe('the snzb-06p24 presence sensor (7051)', () => {
   })
 })
 
+describe('the gate motor (216)', () => {
+  it.each(['garage', 'gate'])('shown as a %s, shows whether it is closed', async (showAs) => {
+    const accessories = await route(
+      216,
+      { switch: 'on', doorState: 1 },
+      {
+        '10001abcde': { showAs },
+      },
+      { wsClient: {} },
+    )
+    expect(handlersOf(accessories)).toEqual([deviceTypes.sim.deviceGarageOne])
+    const door = accessories[0].getService('GarageDoorOpener').getCharacteristic('CurrentDoorState')
+    expect(door.value).toBe(0)
+
+    // After a reconnect, from the device list
+    Platform.prototype.showListedState.call({ lang: {} }, accessories[0], { switch: 'off', doorState: 0 })
+    await vi.waitFor(() => expect(door.value).toBe(1))
+  })
+
+  it('leaves another device that is shown as a gate as it was', async () => {
+    const accessories = await route(1, {}, {
+      '10001abcde': { showAs: 'gate' },
+    })
+    expect(handlersOf(accessories)).toEqual([deviceTypes.sim.deviceGateOne])
+  })
+})
+
 describe('the zigbee plug with power readings (7020)', () => {
   it.each([
     [
