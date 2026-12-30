@@ -164,3 +164,18 @@ describe('a wall thermostat that starts in a mode that is not known', () => {
     expect(mode()).toBe(AUTO)
   })
 })
+
+describe('setting the mode that home shows already', () => {
+  it('is sent when the wall thermostat is in a mode that is not known, and only once', async () => {
+    const { device, sent, setMode } = await build({ workMode: '2' })
+    await setMode(AUTO)
+    expect(sent).toEqual([])
+
+    await device.externalUpdate({ workMode: '5' })
+    await setMode(AUTO)
+    await setMode(AUTO)
+    expect(sent).toEqual([
+      { workMode: '2' },
+    ])
+  })
+})

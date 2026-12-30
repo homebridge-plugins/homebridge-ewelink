@@ -10,6 +10,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - feat(zigbee): let the tp-wgzba wall thermostat be turned off in home
 - fix: do not change the mode of a tp-wgzba wall thermostat when its temperature is changed
 - fix: show the last mode of a tp-wgzba wall thermostat that starts in an unknown mode
+- fix: send heat or auto again to a tp-wgzba wall thermostat that is in an unknown mode
 
 ## v12.20.8 (2026-12-29)
 
