@@ -266,15 +266,15 @@ describe('the tp-wgzba zigbee wall thermostat (7050)', () => {
     expect(service.getCharacteristic('TargetTemperature').value).toBe(22)
   })
 
-  it('offers only heat and auto, as the value for off is not known', async () => {
+  it('offers off, heat and auto, and does not start as off before that is known', async () => {
     const { service } = await thermostat()
     const targetState = service.getCharacteristic('TargetHeatingCoolingState')
 
-    expect(targetState.props.validValues).toEqual([1, 3])
-    expect([1, 3]).toContain(targetState.value)
+    expect(targetState.props.validValues).toEqual([0, 1, 3])
+    expect(targetState.value).toBe(1)
   })
 
-  it('follows heat and auto from the device', async () => {
+  it('follows off, heat and auto from the device', async () => {
     const { accessory, service } = await thermostat()
     const targetState = service.getCharacteristic('TargetHeatingCoolingState')
 
@@ -283,6 +283,9 @@ describe('the tp-wgzba zigbee wall thermostat (7050)', () => {
 
     await accessory.control.externalUpdate({ workMode: '0' })
     expect(targetState.value).toBe(1)
+
+    await accessory.control.externalUpdate({ workMode: '1' })
+    expect(targetState.value).toBe(0)
   })
 
   it('leaves an unknown mode as it is in home, and logs it once', async () => {

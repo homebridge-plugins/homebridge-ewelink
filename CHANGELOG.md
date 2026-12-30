@@ -7,6 +7,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 ### Changed
 
 - chore(github): let Dependabot check for updates once a month, with small updates together
+- feat(zigbee): let the tp-wgzba wall thermostat be turned off in home
 
 ## v12.20.8 (2026-12-29)
 

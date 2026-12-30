@@ -1,0 +1,102 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import deviceTypes from '../lib/device/index.js'
+import { buildHandler } from './build-handlers.js'
+
+/**
+ * The TP-WGZBA wall thermostat (7050). It shares its handler with the zigbee radiator
+ * valves, but it has modes that are not known, such as 5. Home must never show off for
+ * those, and no command may turn the heating on or end the schedule unasked.
+ */
+
+const OFF = 0
+const HEAT = 1
+
+let cleanups = []
+
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+
+afterEach(() => {
+  cleanups.forEach(cleanup => cleanup())
+  cleanups = []
+  vi.useRealTimers()
+})
+
+/** A wall thermostat that has reported `params`, and the commands it was sent. */
+async function build(params, eweUIID = 7050) {
+  const sent = []
+  const { device, accessory, error, cleanup } = buildHandler(
+    'zb.deviceThermostat',
+    deviceTypes.zb.deviceThermostat,
+    {
+      sendDeviceUpdate: async (acc, command) => {
+        sent.push(command)
+      },
+    },
+    { eweUIID },
+  )
+  expect(error).toBeUndefined()
+  cleanups.push(cleanup)
+  if (params) {
+    await device.externalUpdate(params)
+  }
+  const service = accessory.getService('Thermostat')
+
+  // Homebridge keeps a new value once the handler is done
+  const write = async (name, value) => {
+    const characteristic = service.getCharacteristic(name)
+    await characteristic.setHandler(value)
+    characteristic.value = value
+  }
+  return {
+    accessory,
+    device,
+    sent,
+    setMode: value => write('TargetHeatingCoolingState', value),
+    setTemperature: value => write('TargetTemperature', value),
+    mode: () => service.getCharacteristic('TargetHeatingCoolingState').value,
+    temperature: () => service.getCharacteristic('TargetTemperature').value,
+  }
+}
+
+describe('turning the wall thermostat off', () => {
+  it('sends work mode 1', async () => {
+    const { mode, sent, setMode } = await build({ workMode: '0' })
+    await setMode(OFF)
+    expect(sent).toEqual([
+      { workMode: '1' },
+    ])
+    expect(mode()).toBe(OFF)
+  })
+
+  it('keeps a new temperature for the next command to heat', async () => {
+    const { mode, sent, setMode, setTemperature } = await build({ workMode: '1', curTargetTemp: 50 })
+    await setTemperature(18)
+    expect(sent).toEqual([])
+    expect(mode()).toBe(OFF)
+
+    await setMode(HEAT)
+    expect(sent).toEqual([
+      { workMode: '0', manTargetTemp: 180 },
+    ])
+  })
+
+  it('is no longer shown once it reports a mode that is not known', async () => {
+    const { device, mode, setTemperature, temperature } = await build({ workMode: '1', curTargetTemp: 50 })
+    await setTemperature(18)
+    await device.externalUpdate({ workMode: '5', curTargetTemp: 220 })
+    expect(mode()).toBe(HEAT)
+    expect(temperature()).toBe(22)
+  })
+
+  it('is still shown after a restart of homebridge, until the device says something else', async () => {
+    const { accessory, device, mode } = await build({ workMode: '1' })
+    const restarted = new deviceTypes.zb.deviceThermostat(device.platform, accessory)
+    expect(mode()).toBe(OFF)
+
+    await restarted.externalUpdate({ workMode: '5' })
+    expect(mode()).toBe(HEAT)
+  })
+})
