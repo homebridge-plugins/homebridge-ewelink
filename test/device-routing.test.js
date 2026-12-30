@@ -130,6 +130,44 @@ describe('the snzb-06p24 presence sensor (7051)', () => {
   })
 })
 
+describe('the zigbee plug with power readings (7020)', () => {
+  it.each([
+    [
+      'switch',
+      {},
+      deviceTypes.deviceSwitchSingle,
+      'Switch',
+    ],
+    [
+      'outlet',
+      { showAs: 'outlet' },
+      deviceTypes.deviceOutletSingle,
+      'Outlet',
+    ],
+  ])('works as a %s, with true and false', async (shown, deviceConf, handler, serviceName) => {
+    const accessories = await route(7020, {}, { '10001abcde': deviceConf })
+    expect(handlersOf(accessories)).toEqual([handler])
+    const { control } = accessories[0]
+    const service = accessories[0].getService(serviceName)
+
+    await control.externalUpdate({ switch: true })
+    await control.externalUpdate({ power: 19.82, voltage: 242.19, current: 0.17 })
+    expect(service.getCharacteristic('On').value).toBe(true)
+    expect(service.getCharacteristic('OutletInUse').value).toBe(true)
+    expect(service.getCharacteristic('CurrentConsumption').value).toBe(19.82)
+    expect(service.getCharacteristic('Voltage').value).toBe(242.19)
+    expect(service.getCharacteristic('ElectricCurrent').value).toBe(0.17)
+
+    const send = vi.spyOn(control.platform, 'sendDeviceUpdate').mockResolvedValue()
+    await control.internalStateUpdate(false)
+    await control.internalStateUpdate(true)
+    expect(send.mock.calls.map(([, params]) => params)).toEqual([
+      { switch: false },
+      { switch: true },
+    ])
+  })
+})
+
 describe('the mini-zb1gp zigbee switch (7054)', () => {
   it('sets up as a single switch', async () => {
     expect(handlersOf(await route(7054))).toEqual([deviceTypes.deviceSwitchSingle])
