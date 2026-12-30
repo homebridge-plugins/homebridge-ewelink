@@ -15,6 +15,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: show button presses of a mini r4m with newer firmware, which come without a time
 - feat(zigbee): add the snzb-02ul temperature and humidity sensor
 - feat(zigbee): add the zigbee plug of type 7020, with its power readings
+- feat: read the air quality sensors over the home network too, and not only through the cloud
 
 ## v12.20.8 (2026-12-29)
 
