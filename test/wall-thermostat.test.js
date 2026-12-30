@@ -100,3 +100,35 @@ describe('turning the wall thermostat off', () => {
     expect(mode()).toBe(HEAT)
   })
 })
+
+describe('a new temperature for the wall thermostat', () => {
+  it.each([
+    [
+      '0',
+      { manTargetTemp: 185 },
+    ],
+    [
+      '2',
+      { autoTargetTemp: 185 },
+    ],
+  ])('is sent without a mode in work mode %s', async (workMode, params) => {
+    const { sent, setTemperature } = await build({ workMode, curTargetTemp: 210 })
+    await setTemperature(18.5)
+    expect(sent).toEqual([params])
+  })
+
+  it('does not change a mode that is not known', async () => {
+    const { sent, setTemperature } = await build({ workMode: '5', curTargetTemp: 220 })
+    await setTemperature(18)
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).not.toHaveProperty('workMode')
+  })
+
+  it('still has a mode for a radiator valve', async () => {
+    const { sent, setTemperature } = await build({ workMode: '2', curTargetTemp: 210 }, 7017)
+    await setTemperature(18)
+    expect(sent).toEqual([
+      { workMode: '2', autoTargetTemp: 180 },
+    ])
+  })
+})
