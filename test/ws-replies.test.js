@@ -85,6 +85,15 @@ describe('a web socket message about a device', () => {
 })
 
 describe('a web socket message with a button press', () => {
+  it('when the press of one of several buttons comes alone', async () => {
+    const received = await connect()
+    const params = {
+      localKeyPass: { outlet: 0, key: 0 },
+    }
+    listeners.onUnpackedMessage({ action: 'update', deviceid: 'abc', params })
+    expect(received.at(-1).params.isPress).toBe(true)
+  })
+
   it.each([
     [
       'comes alone',
