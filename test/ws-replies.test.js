@@ -83,3 +83,31 @@ describe('a web socket message about a device', () => {
     expect(received.at(-1).params).not.toHaveProperty('storedState')
   })
 })
+
+describe('a web socket message with a button press', () => {
+  it.each([
+    [
+      'comes alone',
+      { action: 'update' },
+      { key: 0 },
+      true,
+    ],
+    [
+      'has a setting next to it',
+      { action: 'update' },
+      { key: 0, swMode: 2 },
+      undefined,
+    ],
+    [
+      'is in a reply',
+      { error: 0 },
+      { key: 0 },
+      undefined,
+    ],
+  ])('when the press %s', async (reason, message, params, isPress) => {
+    const received = await connect()
+    listeners.onUnpackedMessage({ ...message, deviceid: 'abc', params })
+    expect(received.at(-1).params.key).toBe(0)
+    expect(received.at(-1).params.isPress).toBe(isPress)
+  })
+})

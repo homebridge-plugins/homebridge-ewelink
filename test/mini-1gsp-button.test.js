@@ -92,4 +92,30 @@ describe('the button of a mini r3 or r4', () => {
     await device.externalUpdate({ updateSource: 'WS', key: 0, trigTime: '2' })
     expect(presses).toHaveBeenCalledWith('ProgrammableSwitchEvent', 0)
   })
+  it('shows a press that comes alone and without a time, each time', async () => {
+    const { device, accessory } = build(makeAccessory('MINIR4M', { eweUIID: 138, eweModel: 'MINIR4M' }))
+    const presses = vi.spyOn(accessory.getService('StatelessProgrammableSwitch'), 'updateCharacteristic')
+    const press = { updateSource: 'WS', key: 0, isPress: true }
+
+    await device.externalUpdate({ ...press })
+    await device.externalUpdate({ ...press })
+    expect(presses.mock.calls).toEqual([
+      ['ProgrammableSwitchEvent', 0],
+      ['ProgrammableSwitchEvent', 0],
+    ])
+  })
+
+  it('shows nothing when the last press is reported again with the state', async () => {
+    const { device, accessory } = build(makeAccessory('MINIR4M', { eweUIID: 138, eweModel: 'MINIR4M' }))
+    const presses = vi.spyOn(accessory.getService('StatelessProgrammableSwitch'), 'updateCharacteristic')
+
+    await device.externalUpdate({
+      updateSource: 'WS',
+      key: 0,
+      switches: [
+        { outlet: 0, switch: 'on' },
+      ],
+    })
+    expect(presses).not.toHaveBeenCalled()
+  })
 })
