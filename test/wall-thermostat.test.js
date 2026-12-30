@@ -11,6 +11,7 @@ import { buildHandler } from './build-handlers.js'
 
 const OFF = 0
 const HEAT = 1
+const AUTO = 3
 
 let cleanups = []
 
@@ -130,5 +131,36 @@ describe('a new temperature for the wall thermostat', () => {
     expect(sent).toEqual([
       { workMode: '2', autoTargetTemp: 180 },
     ])
+  })
+})
+
+describe('a wall thermostat that starts in a mode that is not known', () => {
+  it.each([
+    [
+      '0',
+      HEAT,
+      { manTargetTemp: 180 },
+    ],
+    [
+      '2',
+      AUTO,
+      { autoTargetTemp: 180 },
+    ],
+  ])('goes by its last work mode %s', async (lastWorkMode, shown, params) => {
+    const { mode, sent, setTemperature } = await build({ workMode: '5', lastWorkMode })
+    expect(mode()).toBe(shown)
+    await setTemperature(18)
+    expect(sent).toEqual([params])
+  })
+
+  it.each(['1', '5', undefined])('is not shown as off with last work mode %s', async (lastWorkMode) => {
+    const { mode } = await build({ workMode: '5', lastWorkMode })
+    expect(mode()).toBe(HEAT)
+  })
+
+  it('goes by the mode it reported itself, when there is one', async () => {
+    const { device, mode } = await build({ workMode: '2' })
+    await device.externalUpdate({ workMode: '5', lastWorkMode: '0' })
+    expect(mode()).toBe(AUTO)
   })
 })
