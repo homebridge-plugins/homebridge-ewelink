@@ -28,12 +28,16 @@ afterEach(() => {
 /** A wall thermostat that has reported `params`, and the commands it was sent. */
 async function build(params, eweUIID = 7050) {
   const sent = []
+  const connection = { fail: false }
   const { device, accessory, error, cleanup } = buildHandler(
     'zb.deviceThermostat',
     deviceTypes.zb.deviceThermostat,
     {
       sendDeviceUpdate: async (acc, command) => {
         sent.push(command)
+        if (connection.fail) {
+          throw new Error('device unreachable')
+        }
       },
     },
     { eweUIID },
@@ -53,6 +57,7 @@ async function build(params, eweUIID = 7050) {
   }
   return {
     accessory,
+    connection,
     device,
     sent,
     setMode: value => write('TargetHeatingCoolingState', value),
@@ -177,5 +182,54 @@ describe('setting the mode that home shows already', () => {
     expect(sent).toEqual([
       { workMode: '2' },
     ])
+  })
+})
+
+describe('the temperature range of the wall thermostat', () => {
+  const rangeOf = (accessory) => {
+    const { minValue, maxValue } = accessory.getService('Thermostat')
+      .getCharacteristic('TargetTemperature')
+      .props
+    return [minValue, maxValue]
+  }
+
+  it('is 5 to 30 degrees, and stays 5 to 45 for a radiator valve', async () => {
+    const thermostat = await build()
+    const valve = await build(undefined, 7017)
+    expect(rangeOf(thermostat.accessory)).toEqual([5, 30])
+    expect(rangeOf(valve.accessory)).toEqual([5, 45])
+  })
+
+  it.each([
+    [350, 30],
+    [300, 30],
+    [50, 5],
+    [0, 5],
+  ])('shows a reported %i within it, as %i degrees', async (curTargetTemp, shown) => {
+    const { temperature } = await build({ workMode: '0', curTargetTemp })
+    expect(temperature()).toBe(shown)
+  })
+
+  it.each([
+    [
+      '0',
+      [
+        { manTargetTemp: 300 },
+      ],
+    ],
+    ['1', []],
+  ])('is kept when an old scene asks for more in work mode %s', async (workMode, commands) => {
+    const { sent, setTemperature, temperature } = await build({ workMode, curTargetTemp: 210 })
+    await setTemperature(35)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(sent).toEqual(commands)
+    expect(temperature()).toBe(30)
+  })
+  it('is kept when a command for a new temperature fails', async () => {
+    const { connection, setTemperature, temperature } = await build({ workMode: '0', curTargetTemp: 350 })
+    connection.fail = true
+    await expect(setTemperature(20)).rejects.toThrow()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(temperature()).toBe(30)
   })
 })
