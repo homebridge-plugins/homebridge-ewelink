@@ -13,6 +13,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: send heat or auto again to a tp-wgzba wall thermostat that is in an unknown mode
 - fix: let the tp-wgzba wall thermostat be set from 5 to 30 degrees, the range in its manual
 - fix: show button presses of a mini r4m with newer firmware, which come without a time
+- feat(zigbee): add the snzb-02ul temperature and humidity sensor
 
 ## v12.20.8 (2026-12-29)
 

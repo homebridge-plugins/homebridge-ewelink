@@ -76,8 +76,8 @@ describe('the device routing', () => {
   })
 })
 
-describe('the snzb-02b (7052) and snzb-02m (7057) sensors', () => {
-  it.each([7052, 7057])('sets up uiid %i as a temperature and humidity sensor', async (uiid) => {
+describe('the snzb-02b (7052), snzb-02m (7057) and snzb-02ul (7062) sensors', () => {
+  it.each([7052, 7057, 7062])('sets up uiid %i as a temperature and humidity sensor', async (uiid) => {
     const accessories = await route(uiid)
 
     expect(handlersOf(accessories)).toEqual([deviceTypes.zb.deviceSensorAmbient])
@@ -92,6 +92,24 @@ describe('the snzb-02b (7052) and snzb-02m (7057) sensors', () => {
       .getCharacteristic('CurrentTemperature').value).toBe(21.54)
     expect(accessory.getService('HumiditySensor')
       .getCharacteristic('CurrentRelativeHumidity').value).toBe(48)
+  })
+
+  it('reads the snzb-02ul, which sends its humidity as text', async () => {
+    const [accessory] = await route(7062)
+
+    await accessory.control.externalUpdate({
+      temperature: 1880,
+      humidity: '4510',
+      battery: 100,
+      tempCorrection: -20,
+    })
+
+    expect(accessory.getService('TemperatureSensor')
+      .getCharacteristic('CurrentTemperature').value).toBe(18.8)
+    expect(accessory.getService('HumiditySensor')
+      .getCharacteristic('CurrentRelativeHumidity').value).toBe(45)
+    expect(accessory.getService('Battery')
+      .getCharacteristic('BatteryLevel').value).toBe(100)
   })
 })
 
