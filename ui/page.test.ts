@@ -33,7 +33,7 @@ describe('the settings page', () => {
 
   it('gives a new user the first settings', async () => {
     const { click, host, text } = await open({ config: undefined })
-    expect(text()).toContain('enter your eWeLink username and password')
+    expect(text()).toContain('Enter your eWeLink username and password')
     await click('Continue →')
     expect(host.isFormShown).toBe(true)
     expect(host.save()).toEqual([
@@ -47,12 +47,12 @@ describe('the settings page', () => {
     await choose('Device', 'Kettle')
     expect(text()).toContain('Cloud StatusOffline')
     expect(text()).toContain('LAN StatusOnline')
-    expect(text()).toContain('LAN IP192.168.1.30')
+    expect(text()).toContain('IP Address192.168.1.30')
     expect(text()).toContain('Homebridge ID1000aSWX')
-    expect(text()).toContain('eWeLink ID1000a')
-    expect(text()).toContain('BrandSONOFF')
-    expect(text()).toContain('Model (UIID)MINIR2 (1)')
-    expect(text()).toContain('Firmware3.7.0')
+    expect(text()).toContain('Device ID1000a')
+    expect(text()).toContain('ManufacturerSONOFF')
+    expect(text()).toContain('ModelMINIR2 (UIID 1)')
+    expect(text()).toContain('Firmware Version3.7.0')
     expect(text()).toContain('MAC AddressAA:BB:CC:00:11:33')
     expect(text()).toContain('Shared DeviceNo')
     await choose('Device', 'Hall 1')
@@ -85,7 +85,7 @@ describe('the devices in the settings', () => {
     const { choose, click, host } = await open({ requests: {} })
     await click('My Devices')
     await choose('Device', 'Hall 2')
-    await click('Hide this device from HomeKit')
+    await click('Hide this device from Apple Home')
     expect(host.save()[0].singleDevices).toEqual([
       ...sample.config.singleDevices,
       { label: 'Hall 2', deviceId: '1000b', ignoreDevice: true },

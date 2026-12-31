@@ -20,6 +20,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix: close a gate motor of type 216 with the right command, and show if it is really closed
 - feat(ui): use the shared settings page of the homebridge plugins
 - fix(ui): add a zigbee siren to a list that the plugin reads, so that it can be hidden
+- fix(ui): give the settings page the same look as in the other plugins
 
 ## v12.20.8 (2026-12-29)
 

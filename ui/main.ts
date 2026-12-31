@@ -1,4 +1,4 @@
-import { definePluginUi, devicesTab, request, settingsTab, supportTab } from '@bwp91/plugin-ui-kit'
+import { definePluginUi, deviceFields, devicesTab, onlineField, request, settingsTab, supportTab } from '@bwp91/plugin-ui-kit'
 
 import logo from '../branding/Homebridge_x_eWeLink.png'
 import Intro from './Intro.vue'
@@ -22,56 +22,31 @@ export default definePluginUi({
   tabs: [
     settingsTab(),
     devicesTab({
-      fields: [
-        {
-          label: 'Cloud Status',
-          status: device => device.context.reachableWAN,
-          statusText: ['Online', 'Offline'],
-        },
-        {
-          label: 'LAN Status',
-          status: device => device.context.reachableLAN,
-          statusText: ['Online', 'Offline'],
-        },
-        {
-          label: 'LAN IP',
-          value: device => device.context.ip,
-        },
-        {
-          label: 'Homebridge ID',
-          value: device => device.context.hbDeviceId,
-        },
-        {
-          label: 'eWeLink ID',
-          value: device => device.context.eweDeviceId,
-        },
-        {
-          label: 'Brand',
-          value: device => device.context.eweBrandName,
-        },
-        {
-          label: 'Model (UIID)',
-          value: ({ context }) => `${context.eweModel || 'N/A'} (${context.eweUIID || 'N/A'})`,
-        },
-        {
-          label: 'Firmware',
-          value: device => device.context.firmware,
-        },
-        {
-          label: 'MAC Address',
-          value: device => device.context.macAddress,
-        },
-        {
-          label: 'Shared Device',
-          value: ({ context }) => context.eweShared
-            ? `Yes (by ${context.eweShared})`
-            : 'No',
-        },
-        {
-          label: 'Brand Logo',
-          picture: device => device.context.eweBrandLogo,
-        },
-      ],
+      fields: deviceFields({
+        online: [
+          onlineField('Cloud Status', device => device.context.reachableWAN),
+          onlineField('LAN Status', device => device.context.reachableLAN),
+        ],
+        id: device => device.context.eweDeviceId,
+        manufacturer: device => device.context.eweBrandName,
+        model: ({ context }) => `${context.eweModel || 'N/A'} (UIID ${context.eweUIID || 'N/A'})`,
+        firmware: device => device.context.firmware,
+        ipAddress: device => device.context.ip,
+        macAddress: device => device.context.macAddress,
+        more: [
+          {
+            label: 'Homebridge ID',
+            value: device => device.context.hbDeviceId,
+          },
+          {
+            label: 'Shared Device',
+            value: ({ context }) => context.eweShared
+              ? `Yes (by ${context.eweShared})`
+              : 'No',
+          },
+        ],
+        picture: device => device.context.eweBrandLogo,
+      }),
       config: {
         lists: [
           'singleDevices',
