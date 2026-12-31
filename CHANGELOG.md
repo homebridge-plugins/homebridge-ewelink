@@ -19,6 +19,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - feat(zigbee): show the wall buttons of a zbm5-3c switch when they are separated from its relays
 - fix: close a gate motor of type 216 with the right command, and show if it is really closed
 - feat(ui): use the shared settings page of the homebridge plugins
+- fix(ui): add a zigbee siren to a list that the plugin reads, so that it can be hidden
 
 ## v12.20.8 (2026-12-29)
 
