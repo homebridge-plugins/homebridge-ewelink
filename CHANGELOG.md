@@ -2,7 +2,7 @@
 
 All notable changes to `@homebridge-plugins/homebridge-ewelink` will be documented in this file.
 
-## v12.20.9 (Pending Release)
+## v12.21.0 (Pending Release)
 
 ### Changed
 
@@ -18,6 +18,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - feat: read the air quality sensors over the home network too, and not only through the cloud
 - feat(zigbee): show the wall buttons of a zbm5-3c switch when they are separated from its relays
 - fix: close a gate motor of type 216 with the right command, and show if it is really closed
+- feat(ui): use the shared settings page of the homebridge plugins
 
 ## v12.20.8 (2026-12-29)
 

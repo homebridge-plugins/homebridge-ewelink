@@ -7,6 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### Development
 - **Lint code**: `npm run lint`
 - **Fix lint issues**: `npm run lint:fix`
+- **Make the settings page**: `npm run build`. It makes `lib/homebridge-ui/public` out of the `ui` folder with `@bwp91/plugin-ui-kit`. That folder is not in git
+- **See the settings page in a browser**: `npm run ui:preview`
 
 ## Architecture
 
