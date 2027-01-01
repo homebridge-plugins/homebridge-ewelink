@@ -23,6 +23,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - fix(ui): give the settings page the same look as in the other plugins
 - chore(github): use the default code scanning of github, without a workflow file
 - chore(lint): turn off three old rules for vue files
+- fix(zigbee): keep the other settings of a siren when only one of them changes
 
 ## v12.20.8 (2026-12-29)
 

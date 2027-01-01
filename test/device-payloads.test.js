@@ -170,6 +170,41 @@ describe('the zigbee siren', () => {
     device.destroy()
   })
 
+  it.each([
+    [
+      'only one of them changes',
+      { time: 30 },
+      { volume: 2, time: 30, light: 1 },
+    ],
+    [
+      'an update has none of them',
+      null,
+      { volume: 2, time: 10, light: 1 },
+    ],
+    [
+      'an update has the trigger',
+      { test: true },
+      { volume: 2, time: 10, light: 1 },
+    ],
+  ])('keeps its other settings when %s', async (_, alarmSetting, expected) => {
+    const { device, accessory, platform } = feed(name, Handler, {}, { eweUIID: 7056 })
+
+    await device.externalUpdate({
+      alarmSetting: { volume: 2, time: 10, light: 1 },
+      updateSource: 'WS',
+    })
+    await device.externalUpdate({ alarmSetting, updateSource: 'WS' })
+    expect(accessory.context.cacheAlarmSetting).toEqual(expected)
+
+    await accessory.getService('Switch').getCharacteristic('On').setHandler(true)
+    expect(platform.sent.map(({ params }) => params)).toEqual([
+      {
+        alarmSetting: { ...expected, test: true },
+      },
+    ])
+    device.destroy()
+  })
+
   it('sends nothing when the tile is switched off', async () => {
     // The device stops on its own after its configured duration and offers no
     // early stop, so an off is only the tile resetting
