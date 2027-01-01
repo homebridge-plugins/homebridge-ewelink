@@ -21,6 +21,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - feat(ui): use the shared settings page of the homebridge plugins
 - fix(ui): add a zigbee siren to a list that the plugin reads, so that it can be hidden
 - fix(ui): give the settings page the same look as in the other plugins
+- chore(github): use the default code scanning of github, without a workflow file
 
 ## v12.20.8 (2026-12-29)
 
