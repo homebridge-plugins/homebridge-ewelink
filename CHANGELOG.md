@@ -24,6 +24,7 @@ All notable changes to `@homebridge-plugins/homebridge-ewelink` will be document
 - chore(github): use the default code scanning of github, without a workflow file
 - chore(lint): turn off three old rules for vue files
 - fix(zigbee): keep the other settings of a siren when only one of them changes
+- feat(ui): add the electric gate as its own model in the settings
 
 ## v12.20.8 (2026-12-29)
 

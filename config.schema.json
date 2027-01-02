@@ -213,6 +213,10 @@
                   "enum": ["gddc5"]
                 },
                 {
+                  "title": "Electric Gate Controller (UIID 216)",
+                  "enum": ["gate"]
+                },
+                {
                   "title": "KingArt KING-Q1/Q4",
                   "enum": ["king"]
                 },
@@ -296,7 +300,7 @@
                 }
               ],
               "condition": {
-                "functionBody": "return (model.singleDevices && model.singleDevices[arrayIndices] && ['single', 't', 'pow', 'iw', 's', 'micro', 'slampher', 'zb'].includes(model.singleDevices[arrayIndices].deviceModel) && !model.singleDevices[arrayIndices].ignoreDevice);"
+                "functionBody": "return (model.singleDevices && model.singleDevices[arrayIndices] && ['single', 't', 'pow', 'iw', 's', 'micro', 'slampher', 'gate', 'zb'].includes(model.singleDevices[arrayIndices].deviceModel) && !model.singleDevices[arrayIndices].ignoreDevice);"
               }
             },
             "showAsMotor": {
